@@ -10,6 +10,7 @@ const {
   query_getserverActive,
 } = require("../services/modules");
 
+const { query_syncSeasonWeeks } = require("../services/backendModules");
 const getSensorData = async (req, res) => {
   try {
     const data = await query_getSensorData();
@@ -108,14 +109,21 @@ const getWeeklyReports = async (req, res) => {
 
 const getserverActive = async (req, res) => {
   try {
+    // Đồng bộ tuần trước khi trả dữ liệu
+    await query_syncSeasonWeeks();
+
     const result = await query_getserverActive();
+
     res.status(200).json(result);
   } catch (err) {
+    console.error(err.message);
+
     res.status(500).json({
-      message: "Interval Server Error",
+      message: "Internal Server Error",
     });
   }
 };
+
 module.exports = {
   getSensorData,
   getEnvironmentData,

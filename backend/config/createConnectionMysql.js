@@ -12,6 +12,8 @@ async function createConnection() {
     port: Number(process.env.DB_PORT),
     database: process.env.DB_NAME,
     connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT),
+    dateStrings: true,
+    timezone: "+00:00"
   });
   return connection;
 }

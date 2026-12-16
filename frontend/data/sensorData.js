@@ -315,7 +315,6 @@ async function getSensorData(sensorData) {
       const value = data[index];
       sensor.value = value["value"];
       sensor.unit = value["unit"];
-      sensor.condition = value["condition_status"];
       sensor.target.min = value["target_min"];
       sensor.target.max = value["target_max"];
       sensor.min = value["target_min"];

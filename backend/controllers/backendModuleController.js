@@ -4,6 +4,7 @@ const {
   query_postSensorData,
   query_postEndSeason,
   query_postStartSeason,
+  query_syncSeasonWeeks
 } = require("../services/backendModules");
 
 const postEnvironmentData = async (req, res) => {
@@ -62,12 +63,21 @@ const postEndSeason = async (req, res) => {
 
 const postStartSeason = async (req, res) => {
   try {
-    const result = query_postStartSeason();
-    res.status(201).send(result.insertId);
-  } catch (err) {
-    res.status(500).json({
-      message: "Interval Server Error",
+    const seasonId = await query_postStartSeason();
+
+    res.status(201).json({
+      message: "Start season success",
+      seasonId
     });
+
+  } catch (err) {
+
+    console.log(err.message);
+
+    res.status(400).json({
+      message: err.message
+    });
+
   }
 };
 

@@ -111,33 +111,208 @@ limit 1`);
   }
 };
 
-const query_postEndSeason = async (id) => {
-  let connection;
-  try {
-    connection = await createConnection();
-    await connection.execute(`set time_zone = "+07:00"`);
-    await connection.execute(
-      `update seasons set ended_at = current_timestamp() where id = ?`,
-      [id],
-    );
-  } catch (err) {
-    throw err;
-  } finally {
-    await connection.end();
-  }
-};
+// =====================================================
+// SEASON & WEEK MANAGEMENT
+// =====================================================
 
 const query_postStartSeason = async () => {
   let connection;
+
   try {
     connection = await createConnection();
+
+    await connection.beginTransaction();
+
+    // Không cho phép có 2 mùa vụ hoạt động cùng lúc
+    const [activeSeason] = await connection.execute(`
+      SELECT id
+      FROM seasons
+      WHERE ended_at IS NULL
+      LIMIT 1
+      FOR UPDATE
+    `);
+
+    if (activeSeason.length > 0) {
+      throw new Error("Đang có mùa vụ hoạt động");
+    }
+
+    // Tạo mùa vụ mới
+    const [season] = await connection.execute(`
+      INSERT INTO seasons () VALUES ()
+    `);
+
+    const seasonId = season.insertId;
+
+    // Tạo tuần đầu tiên
+    await connection.execute(`
+      INSERT INTO weeks (season, week_time)
+      VALUES (?, ?)
+    `, [seasonId, 1]);
+
+    await connection.commit();
+
+    return seasonId;
+
+  } catch (err) {
+    if (connection) await connection.rollback();
+    throw err;
+  } finally {
+    if (connection) await connection.end();
+  }
+};
+
+// =====================================================
+// AUTOMATIC SEASON & WEEK PROGRESSION
+// =====================================================
+
+const query_syncSeasonWeeks = async () => {
+  let connection;
+
+  try {
+    connection = await createConnection();
+
+    await connection.beginTransaction();
+
     await connection.execute(`SET time_zone = '+07:00'`);
-    const [row] = await connection.execute(` insert into seasons values()`);
-    return row;
+
+    // Lấy mùa vụ đang hoạt động
+    const [seasons] = await connection.execute(`
+      SELECT
+        id,
+        started_at,
+        TIMESTAMPDIFF(
+          DAY,
+          started_at,
+          CURRENT_TIMESTAMP()
+        ) AS elapsed_days
+      FROM seasons
+      WHERE ended_at IS NULL
+      ORDER BY id DESC
+      LIMIT 1
+      FOR UPDATE
+    `);
+
+    if (seasons.length === 0) {
+      await connection.commit();
+      return;
+    }
+
+    const season = seasons[0];
+
+    const elapsedDays = Number(season.elapsed_days);
+
+    // Tính tuần hiện tại
+    let currentWeek = Math.floor(elapsedDays / 7) + 1;
+
+    // Nếu đã đủ 4 tuần thì kết thúc mùa vụ
+    if (elapsedDays >= 28) {
+
+      // Đảm bảo tuần 4 đã kết thúc
+      await connection.execute(`
+        UPDATE weeks
+        SET ended_at_week = DATE_ADD(
+          ?,
+          INTERVAL 28 DAY
+        )
+        WHERE season = ?
+          AND week_time = 4
+          AND ended_at_week IS NULL
+      `, [season.started_at, season.id]);
+
+      // Kết thúc mùa vụ
+      await connection.execute(`
+        UPDATE seasons
+        SET ended_at = DATE_ADD(
+          started_at,
+          INTERVAL 28 DAY
+        )
+        WHERE id = ?
+          AND ended_at IS NULL
+      `, [season.id]);
+
+      await connection.commit();
+      return;
+    }
+
+    // Tuần đã hoàn thành
+    if (currentWeek > 1) {
+
+      await connection.execute(`
+        UPDATE weeks
+        SET ended_at_week = DATE_ADD(
+          ?,
+          INTERVAL (week_time * 7) DAY
+        )
+        WHERE season = ?
+          AND week_time < ?
+          AND ended_at_week IS NULL
+      `, [
+        season.started_at,
+        season.id,
+        currentWeek
+      ]);
+    }
+
+    // Kiểm tra tuần hiện tại đã tồn tại chưa
+    const [weeks] = await connection.execute(`
+      SELECT id
+      FROM weeks
+      WHERE season = ?
+        AND week_time = ?
+      LIMIT 1
+    `, [season.id, currentWeek]);
+
+    // Nếu chưa có thì tạo tuần mới
+    if (weeks.length === 0) {
+
+      await connection.execute(`
+        INSERT INTO weeks (season, week_time)
+        VALUES (?, ?)
+      `, [season.id, currentWeek]);
+
+    }
+
+    await connection.commit();
+
+  } catch (err) {
+
+    if (connection) await connection.rollback();
+
+    console.error("Lỗi cập nhật mùa vụ:", err.message);
+
+    throw err;
+
+  } finally {
+
+    if (connection) await connection.end();
+
+  }
+};
+
+
+// =====================================================
+// MANUAL END SEASON
+// =====================================================
+
+const query_postEndSeason = async (id) => {
+  let connection;
+
+  try {
+    connection = await createConnection();
+
+    await connection.execute(`SET time_zone = '+07:00'`);
+
+    await connection.execute(`
+      UPDATE seasons
+      SET ended_at = CURRENT_TIMESTAMP()
+      WHERE id = ?
+        AND ended_at IS NULL
+    `, [id]);
+
   } catch (err) {
     throw err;
   } finally {
-    await connection.end();
+    if (connection) await connection.end();
   }
 };
 
@@ -147,4 +322,5 @@ module.exports = {
   query_postSensorData,
   query_postEndSeason,
   query_postStartSeason,
+  query_syncSeasonWeeks
 };
