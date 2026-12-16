@@ -9,6 +9,14 @@ const {
   postStartSeason
 } = require("../controllers/backendModuleController");
 
+const {
+  verifyDevicePassword,
+  controlDevice
+} = require("../controllers/deviceControlController");
+
+Route.post("/verifyDevicePassword", verifyDevicePassword);
+
+Route.post("/deviceControl", controlDevice);
 Route.post("/postEnvironmentData", postEnvironmentData);
 Route.post("/postWeatherData", postWeatherData);
 Route.post("/postSensorData", postSensorData);

@@ -1,43 +1,81 @@
+
 const mqtt = require("mqtt");
-const topic = "ESP8266-To-GreenHouse";
-const mqttClient = mqtt.connect("mqtt://localhost:1883");
+
+const subscribeTopic = "ESP8266-To-GreenHouse";
+const publishTopic = "GreenHouse-To-ESP8266";
+
+const mqttClient = mqtt.connect(
+    process.env.MQTT_URL || "mqtt://localhost:1883"
+);
 
 function createMqtt_Connection() {
-  mqttClient.on("connect", () => {
-    console.log("Connected to Mqtt Server !");
+    mqttClient.on("connect", () => {
+        console.log("Connected to MQTT Server!");
 
-    mqttClient.subscribe(topic, (err) => {
-      if (err) {
-        console.log("Subcribe error: ", err.message);
-        return;
-      } else {
-        console.log("Subcribed successfully");
-      }
+        mqttClient.subscribe(subscribeTopic, (err) => {
+            if (err) {
+                console.error("Subscribe error:", err.message);
+                return;
+            }
+
+            console.log("Subscribed:", subscribeTopic);
+        });
     });
-  });
 
-  mqttClient.on("message", (topic, message) => {
-    try {
-      const data = JSON.parse(message.toString());
-      console.log("Topic:", topic);
-      console.log("Message:", data);
-    } catch (err) {
-      console.log(err.message);
-    }
-  });
+    mqttClient.on("message", (topic, message) => {
+        try {
+            const data = JSON.parse(message.toString());
 
-  mqttClient.on("error", (err) => {
-    console.log("MQTT error: ", err.message);
-  });
+            console.log("MQTT Topic:", topic);
+            console.log("MQTT Data:", data);
+        } catch (err) {
+            console.error("MQTT message error:", err.message);
+        }
+    });
 
-  mqttClient.on("offline", () => {
-    console.log("MQTT is offine");
-  });
+    mqttClient.on("error", (err) => {
+        console.error("MQTT error:", err.message);
+    });
 
-  mqttClient.on("reconnect", () => {
-    console.log("MQTT is reconnecting");
-  });
+    mqttClient.on("offline", () => {
+        console.log("MQTT is offline");
+    });
+
+    mqttClient.on("reconnect", () => {
+        console.log("MQTT reconnecting...");
+    });
 }
 
+function publishDeviceCommand(device, status) {
+    return new Promise((resolve, reject) => {
+        if (!mqttClient.connected) {
+            return reject(new Error("MQTT chưa kết nối"));
+        }
 
-module.exports = createMqtt_Connection;
+        const payload = {
+            type: "device_control",
+            device,
+            status,
+            timestamp: Date.now()
+        };
+
+        mqttClient.publish(
+            publishTopic,
+            JSON.stringify(payload),
+            { qos: 1 },
+            (err) => {
+                if (err) {
+                    return reject(err);
+                }
+
+                console.log("Published:", payload);
+                resolve(payload);
+            }
+        );
+    });
+}
+
+module.exports = {
+    createMqtt_Connection,
+    publishDeviceCommand
+};

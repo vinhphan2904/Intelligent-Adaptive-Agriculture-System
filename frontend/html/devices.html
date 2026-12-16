@@ -156,7 +156,13 @@
                 <div class="locked-content">
                   <div class="control-row">
                     <span>Trạng thái</span>
-                    <span class="fake-toggle on"></span>
+                    <button
+  type="button"
+  class="fake-toggle off"
+  data-device-toggle="fan"
+  aria-label="Bật hoặc tắt quạt"
+  aria-pressed="false"
+></button>
                   </div>
 
                   <div class="control-row">
@@ -208,7 +214,13 @@
                 <div class="locked-content">
                   <div class="control-row">
                     <span>Trạng thái</span>
-                    <span class="fake-toggle off"></span>
+                    <button
+  type="button"
+  class="fake-toggle off"
+  data-device-toggle="pump"
+  aria-label="Bật hoặc tắt pump"
+  aria-pressed="false"
+></button>
                   </div>
 
                   <div class="control-row">
@@ -260,7 +272,13 @@
                 <div class="locked-content">
                   <div class="control-row">
                     <span>Trạng thái</span>
-                    <span class="fake-toggle off"></span>
+                    <button
+  type="button"
+  class="fake-toggle off"
+  data-device-toggle="led"
+  aria-label="Bật hoặc tắt led"
+  aria-pressed="false"
+></button>
                   </div>
 
                   <div class="control-row">
@@ -271,7 +289,7 @@
                   <div class="fake-slider"></div>
                 </div>
 
-                <button type="button" class="unlock-button" data-device="light">
+                <button type="button" class="unlock-button" data-device="led">
                   <i class="fa-solid fa-lock"></i>
                   Mở khoá điều khiển
                 </button>
@@ -312,7 +330,13 @@
                 <div class="locked-content">
                   <div class="control-row">
                     <span>Trạng thái</span>
-                    <span class="fake-toggle off"></span>
+                    <button
+  type="button"
+  class="fake-toggle off"
+  data-device-toggle="misting"
+  aria-label="Bật hoặc tắt misting"
+  aria-pressed="false"
+></button>
                   </div>
 
                   <div class="control-row">
@@ -326,7 +350,7 @@
                 <button
                   type="button"
                   class="unlock-button"
-                  data-device="humidifier"
+                  data-device="misting"
                 >
                   <i class="fa-solid fa-lock"></i>
                   Mở khoá điều khiển
@@ -368,7 +392,13 @@
                 <div class="locked-content">
                   <div class="control-row">
                     <span>Trạng thái</span>
-                    <span class="fake-toggle off"></span>
+                    <button
+  type="button"
+  class="fake-toggle off"
+  data-device-toggle="window"
+  aria-label="Bật hoặc tắt window"
+  aria-pressed="false"
+></button>
                   </div>
 
                   <div class="control-row">
@@ -382,7 +412,7 @@
                 <button
                   type="button"
                   class="unlock-button"
-                  data-device="heater"
+                  data-device="window"
                 >
                   <i class="fa-solid fa-lock"></i>
                   Mở khoá điều khiển
@@ -428,18 +458,18 @@
           </button>
         </div>
 
-        <h2>Security Verification</h2>
+        <h2>Xác thực mật khẩu</h2>
 
-        <p>Enter your password to unlock device controls.</p>
+        <p>Nhập mật khẩu của bạn để mở khoá điều khiển thiết bị.</p>
 
         <form id="password-form">
-          <label for="device-password"> Password </label>
+          <label for="device-password"> Mật khẩu </label>
 
           <div class="password-input-wrapper">
             <input
               type="password"
               id="device-password"
-              placeholder="Enter your password"
+              placeholder="Nhập mật khẩu"
               autocomplete="current-password"
               required
             />
@@ -457,12 +487,12 @@
 
           <div class="password-actions">
             <button type="button" class="cancel-button" id="cancel-password">
-              Cancel
+              Thoát
             </button>
 
             <button type="submit" class="verify-button">
               <i class="fa-solid fa-lock-open"></i>
-              Verify
+              Xác thực
             </button>
           </div>
         </form>

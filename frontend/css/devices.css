@@ -547,6 +547,104 @@
 .verify-button:hover {
   background: #468256;
 }
+/* Toggle button */
+
+.fake-toggle {
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.fake-toggle:disabled {
+  cursor: not-allowed;
+}
+
+.device-card:not(.unlocked) .fake-toggle {
+  pointer-events: none;
+}
+
+.device-card.unlocked .locked-content {
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+  user-select: auto;
+}
+
+.device-card.unlocked .unlock-button {
+  color: #35a66a;
+}
+
+.unlock-button.unlocked {
+  cursor: default;
+}
+
+
+/* =====================================
+   DEVICE SWITCH
+===================================== */
+
+.device-switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 23px;
+}
+
+.device-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #cdd5ce;
+    border-radius: 30px;
+    transition: 0.25s;
+}
+
+.switch-slider::before {
+    content: "";
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.25s;
+}
+
+.device-switch input:checked + .switch-slider {
+    background: #579569;
+}
+
+.device-switch input:checked + .switch-slider::before {
+    transform: translateX(19px);
+}
+
+.device-switch input:disabled + .switch-slider {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.device-card.unlocked .locked-content {
+    opacity: 1;
+    filter: none;
+    pointer-events: auto;
+}
+
+.device-card.unlocked .unlock-button {
+    color: #d45b5b;
+}
+
+.verify-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 /* =====================================
    RESPONSIVE

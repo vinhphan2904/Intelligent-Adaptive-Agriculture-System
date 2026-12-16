@@ -7,9 +7,12 @@ const route_web = require("../routes/webRoutes");
 const route_server = require("../routes/backendRoutes");
 const cors = require("cors");
 const app = express();
-const mqttConnection = require("../config/configMqtt_Connection");
+const {
+    createMqtt_Connection
+} = require("../config/configMqtt_Connection");
 
-mqttConnection();
+createMqtt_Connection();
+
 app.use(express.text());
 app.use(express.json());
 app.use(
