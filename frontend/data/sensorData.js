@@ -44,7 +44,7 @@ let sensorData = {
     icon: "fa-solid fa-seedling",
     sensor_ID: "DEV_03",
   },
-  led: {
+  light: {
     value: 700,
     sensor: "Cường độ ánh sáng",
     unit: "Lux",
@@ -71,7 +71,7 @@ let environmentData = {
   humidity: {
     value: 70,
     unit: "%",
-    sensor: "Độ ẩm đất",
+    sensor: "Độ ẩm không khí",
     icon: "fa-solid fa-droplet",
   },
 };
@@ -86,39 +86,39 @@ let devices_status = {
   fan: {
     status: true,
     lock: true,
-    id: "DEV-001",
+    id: "DEV-01",
     location: "Trong nhà",
   },
   pump: {
     status: true,
     lock: true,
-    id: "DEV-002",
+    id: "DEV-02",
     location: "Hệ thống máy bơm",
   },
   led: {
     status: true,
     lock: true,
-    id: "DEV-003",
+    id: "DEV-03",
     location: "Trong nhà",
   },
   misting: {
     status: false,
     lock: true,
-    id: "DEV-004",
+    id: "DEV-04",
     location: "Trong nhà",
   },
   window: {
-    status: true,
+    status: false,
     lock: true,
-    id: "DEV-005",
+    id: "DEV-05",
     location: "Trong nhà",
   },
 };
 
 let ai_analysis = {
-  icon: "fa-solid fa-circle-check",
-  message: "Cây phát triển tốt",
-  accuracy: 90,
+  message: "Cây phát triển chậm",
+  statusClass: "good",
+  accuracy: 80,
 };
 
 let timeLabels = [
@@ -133,17 +133,33 @@ let timeLabels = [
 ];
 
 let history_dataSensor = {
-  temperature: { value: [25, 24, 25, 28, 32, 31, 29, 28.5], unit: "°C" },
-  humidity: { value: [25, 24, 25, 28, 32, 31, 29, 28.5], unit: "%" },
-  soil: { value: [25, 24, 25, 28, 32, 31, 29, 28.5], unit: "%" },
-  led: { value: [25, 24, 25, 28, 32, 31, 29, 28.5], unit: "Lux" },
+  temperature: {
+    id: "DEV_01",
+    value: [25, 24, 25, 28, 32, 31, 29, 28.5],
+    unit: "°C",
+  },
+  humidity: {
+    id: "DEV_02",
+    value: [25, 24, 25, 28, 32, 31, 29, 28.5],
+    unit: "%",
+  },
+  soil: {
+    id: "DEV_03",
+    value: [25, 24, 25, 28, 32, 31, 29, 28.5],
+    unit: "%",
+  },
+  light: {
+    id: "DEV_04",
+    value: [25, 24, 25, 28, 32, 31, 29, 28.5],
+    unit: "Lux",
+  },
 };
 
 const chartColors = {
   temperature: "#ed985f",
   humidity: "#62a4df",
   soil: "#78b66a",
-  led: "#e2b43f",
+  light: "#e2b43f",
 };
 
 let history_crop_comparision = {
@@ -163,7 +179,7 @@ let history_crop_comparision = {
           current: 60,
           unit: "%",
         },
-        led: {
+        light: {
           current: 15000,
           unit: "lux",
         },
@@ -185,7 +201,7 @@ let history_crop_comparision = {
           current: 60,
           unit: "%",
         },
-        led: {
+        light: {
           current: 10000,
           unit: "lux",
         },
@@ -197,200 +213,315 @@ let history_crop_comparision = {
 let weeklyReports = {
   1: {
     1: {
-      height: 4.2,
-      leaves: 2,
-      condition: "Tốt",
-      status: "good",
+      status: "Tốt",
       notes: "Cây phát triển tốt.",
-    },
-    2: {
-      height: 6.5,
-      leaves: 4,
-      condition: "Tốt",
-      status: "good",
-      notes: "Nhiều lá xuất hiện",
-    },
-    3: {
-      height: 7,
-      leaves: 5,
-      condition: "Bình thường",
-      status: "normal",
-      notes: "Sự phát triển tương đối ổn định.",
-    },
-  },
-  2: {
-    1: {
-      height: 4.2,
+      statusClass: "good",
+      height: 4,
       leaves: 2,
-      condition: "Tệ",
-      status: "bad",
-      notes: "Cây chậm phát triển.",
+      added_at: "2026-11-01 08:00:00",
     },
     2: {
-      height: 6.5,
+      status: "Tốt",
+      notes: "Nhiều lá mới xuất hiện.",
+      statusClass: "good",
+      height: 6,
       leaves: 4,
-      condition: "Tốt",
-      status: "good",
-      notes: "Nhiều lá xuất hiện",
+      added_at: "2026-11-08 08:00:00",
     },
     3: {
-      height: 7,
-      leaves: 5,
-      condition: "Bình thường",
-      status: "normal",
+      status: "Bình thường",
       notes: "Sự phát triển tương đối ổn định.",
+      statusClass: "normal",
+      height: 8,
+      leaves: 5,
+      added_at: "2026-11-15 08:00:00",
+    },
+    4: {
+      status: "Tốt",
+      notes: "Cây phát triển khỏe mạnh.",
+      statusClass: "good",
+      height: 10,
+      leaves: 7,
+      added_at: "2026-11-22 08:00:00",
     },
   },
-  3: {
+
+  2: {
     1: {
-      height: 4.2,
+      status: "Bình thường",
+      notes: "Cây phát triển chậm hơn dự kiến.",
+      statusClass: "normal",
+      height: 4,
       leaves: 2,
-      condition: "Tệ",
-      status: "bad",
+      added_at: "2026-11-01 08:15:00",
+    },
+    2: {
+      status: "Tệ",
       notes: "Cây chậm phát triển.",
-    },
-    2: {
-      height: 6.5,
-      leaves: 4,
-      condition: "Tốt",
-      status: "good",
-      notes: "Nhiều lá xuất hiện",
+      statusClass: "bad",
+      height: 5,
+      leaves: 3,
+      added_at: "2026-11-08 08:15:00",
     },
     3: {
-      height: 7,
-      leaves: 5,
-      condition: "Bình thường",
-      status: "normal",
-      notes: "Sự phát triển tương đối ổn định.",
+      status: "Tốt",
+      notes: "Cây bắt đầu phát triển ổn định.",
+      statusClass: "good",
+      height: 8,
+      leaves: 6,
+      added_at: "2026-11-15 08:15:00",
+    },
+    4: {
+      status: "Tốt",
+      notes: "Cây phát triển tốt và có nhiều lá mới.",
+      statusClass: "good",
+      height: 11,
+      leaves: 8,
+      added_at: "2026-11-22 08:15:00",
     },
   },
 };
 
-let environmentRecommendations = {
-  1: {
-    1: {
-      temperature: {
-        value: 25,
-        unit: "°C",
-      },
-      humidity: {
-        value: 65,
-        unit: "%",
-      },
-      soil: {
-        value: 60,
-        unit: "%",
-      },
-      led: {
-        value: 8000,
-        unit: "lux",
-      },
-    },
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleDateString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
 
-    2: {
-      temperature: {
-        value: 26,
-        unit: "°C",
-      },
-      humidity: {
-        value: 70,
-        unit: "%",
-      },
-      soil: {
-        value: 65,
-        unit: "%",
-      },
-      led: {
-        value: 9000,
-        unit: "lux",
-      },
-    },
+async function initialization() {
+  await Promise.all([
+    getSensorData(sensorData),
+    getEnvironmentData(environmentData),
+    getWeatherData(weather),
+    getDeviceStatus(devices_status),
+    getAi_Analysis(ai_analysis),
+    getHistoryDataSensor(history_dataSensor),
+    getHistoryCropComparision(history_crop_comparision),
+    getWeeklyReports(weeklyReports),
+    console.log(weeklyReports),
+  ]);
+}
+await initialization();
+async function getSensorData(sensorData) {
+  const url = "http://localhost:8080/sensorData";
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    Object.values(sensorData).forEach((sensor, index) => {
+      const value = data[index];
+      sensor.value = value["value"];
+      sensor.unit = value["unit"];
+      sensor.condition = value["condition_status"];
+      sensor.target.min = value["target_min"];
+      sensor.target.max = value["target_max"];
+      sensor.min = value["target_min"];
+      sensor.max = value["target_max"];
+      sensor.connection = Boolean(value["connection"]);
+    });
+    console.log("YES");
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-    3: {
-      temperature: {
-        value: 24,
-        unit: "°C",
-      },
-      humidity: {
-        value: 68,
-        unit: "%",
-      },
-      soil: {
-        value: 60,
-        unit: "%",
-      },
-      led: {
-        value: 10000,
-        unit: "lux",
-      },
-    },
-  },
+async function getEnvironmentData(environmentData) {
+  const url = "http://localhost:8080/environmentData";
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    console.log("YES");
+    for (const parameter of data) {
+      for (const key of Object.keys(environmentData)) {
+        if (parameter.parameter == environmentData[key].sensor) {
+          environmentData[key].value = parameter.value;
+          environmentData[key].unit = parameter.unit;
+        }
+      }
+    }
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-  2: {
-    1: {
-      temperature: {
-        value: 24,
-        unit: "°C",
-      },
-      humidity: {
-        value: 65,
-        unit: "%",
-      },
-      soil: {
-        value: 55,
-        unit: "%",
-      },
-      led: {
-        value: 8500,
-        unit: "lux",
-      },
-    },
+async function getWeatherData(weather) {
+  const url = "http://localhost:8080/weatherData";
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    console.log("YES");
+    weather.status = data[0].status_message;
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-    2: {
-      temperature: {
-        value: 25,
-        unit: "°C",
-      },
-      humidity: {
-        value: 68,
-        unit: "%",
-      },
-      soil: {
-        value: 60,
-        unit: "%",
-      },
-      led: {
-        value: 9500,
-        unit: "lux",
-      },
-    },
-  },
-};
+async function getDeviceStatus(devices_status) {
+  const url = "http://localhost:8080/deviceStatus";
+  try {
+    const respond = await fetch(url);
+    const result = await respond.json();
+    if (!respond.ok) {
+      throw new Error(result.message || "Server error");
+    }
+    for (const device of result) {
+      for (const key of Object.keys(devices_status)) {
+        if (devices_status[key].id === device.device_id) {
+          devices_status[key].status = device.status;
+          devices_status[key].lock = device.lock;
+        }
+      }
+    }
+    console.log("YES");
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-let averageConditionGrowSeason = {
-  1: {
-    1: { height: 4.2, leaves: 2 },
-    2: { height: 6.5, leaves: 4 },
-    3: { height: 8.7, leaves: 5 },
-    4: { height: 10.5, leaves: 7 },
-  },
+async function getAi_Analysis(ai_analysis) {
+  const url = "http://localhost:8080/ai_Analysis";
+  try {
+    const respond = await fetch(url);
+    const res = await respond.json();
+    if (!respond.ok)
+      throw new Error(
+        `HTTP ${respond.respond} : ${res.message || "Server Error"}`,
+      );
+    console.log("YES");
+    ai_analysis.message = res[0].message;
+    ai_analysis.accuracy = res[0].accuracy;
+    ai_analysis.statusClass = res[0].status;
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-  2: {
-    1: { height: 5.1, leaves: 3 },
-    2: { height: 8.2, leaves: 5 },
-    3: { height: 11.4, leaves: 7 },
-    4: { height: 13.6, leaves: 9 },
-    5: { height: 15.8, leaves: 11 },
-  },
+async function getHistoryDataSensor(history_dataSensor) {
+  const url = "http://localhost:8080/historyDataSensor";
+  try {
+    const respond = await fetch(url);
+    const result = await respond.json();
+    if (!respond.ok) throw new Error(result.message || "Server Error");
+    const tmp = {
+      DEV_01: "temperature",
+      DEV_02: "humidity",
+      DEV_03: "soil",
+      DEV_04: "light",
+    };
+    const data = result.reduce((acc, row) => {
+      const key = row.sensor_id;
+      if (!acc[tmp[key]]) {
+        acc[tmp[key]] = {
+          id: key,
+          value: [],
+          unit: row.unit,
+        };
+      }
+      acc[tmp[key]].value.push(Number(row.average_value));
+      return acc;
+    }, {});
+    Object.assign(history_dataSensor, data);
+    console.log("YES");
+  } catch (err) {
+    console.log(err.message);
+  }
+}
 
-  3: {
-    1: { height: 5.8, leaves: 4 },
-    2: { height: 9.2, leaves: 7 },
-    3: { height: 12.5, leaves: 9 },
-    4: { height: 15.4, leaves: 12 },
-    5: { height: 18.2, leaves: 14 },
-  },
-};
+async function getHistoryCropComparision(history_crop_comparision) {
+  const url = "http://localhost:8080/historyCropComparision";
+  try {
+    const respond = await fetch(url);
+    const res = await respond.json();
+    if (!respond.ok) throw new Error(res.message || "Server Error");
+    console.log("YES");
+    const tmp = {
+      DEV_01: "temperature",
+      DEV_02: "humidity",
+      DEV_03: "soil",
+      DEV_04: "light",
+    };
+    const data = res.reduce((acc, sensor) => {
+      const key = sensor.sensor_id;
+      const season = sensor.season_id;
+      const week = sensor.week_id;
+      if (!acc[season]) {
+        acc[season] = {};
+      }
+      if (!acc[season][week]) {
+        acc[season][week] = {
+          date: formatDate(sensor.date),
+          parameter: {},
+        };
+      }
+      acc[season][week].parameter[tmp[key]] = {
+        current: sensor.target_value,
+        unit: sensor.unit,
+      };
+      return acc;
+    }, {});
+    if (JSON.stringify(history_crop_comparision) != JSON.stringify(data)) {
+      Object.keys(history_crop_comparision).forEach(
+        (key) => delete history_crop_comparision[key],
+      );
+
+      Object.assign(history_crop_comparision, data);
+      document.dispatchEvent(new Event("history_crop_comparision_changed"));
+    }
+  } catch (err) {
+    console.log(err.message);
+  }
+}
+
+async function getWeeklyReports(weeklyReports) {
+  const url = "http://localhost:8080/weeklyReports";
+  try {
+    const respond = await fetch(url);
+    const res = await respond.json();
+    if (!respond.ok) throw new Error(res.message || "Server Error");
+    const data = res.reduce((acc, report) => {
+      const season = report.season;
+      const week = report.week;
+      if (!acc[season]) acc[season] = {};
+      if (!acc[season][week])
+        acc[season][week] = {
+          status: report.status,
+          notes: report.notes,
+          statusClass: report.statusClass,
+          height: report.height,
+          leaves: report.leaves,
+        };
+      return acc;
+    }, {});
+    if (JSON.stringify(data) != JSON.stringify(weeklyReports)) {
+      Object.keys(weeklyReports).forEach((season) => {
+        delete weeklyReports[season];
+      });
+      Object.assign(weeklyReports, data);
+    }
+
+    console.log("YES");
+    return weeklyReports;
+  } catch (err) {
+    console.log(err.message);
+  }
+}
+
+
+setInterval(async () => {
+  await Promise.all([
+    getSensorData(sensorData),
+    getEnvironmentData(environmentData),
+    getWeatherData(weather),
+    getDeviceStatus(devices_status),
+    getAi_Analysis(ai_analysis),
+    getHistoryDataSensor(history_dataSensor),
+    getHistoryCropComparision(history_crop_comparision),
+    getWeeklyReports(weeklyReports),
+  ]);
+}, 2000);
 
 export {
   sensorData,
@@ -403,6 +534,4 @@ export {
   chartColors,
   history_crop_comparision,
   weeklyReports,
-  environmentRecommendations,
-  averageConditionGrowSeason,
 };

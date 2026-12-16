@@ -3,7 +3,6 @@ import { history_crop_comparision } from "../data/sensorData.js";
 const filter_grid_card = document.querySelector(".filter-grid");
 const week_show = document.getElementById("week-panel");
 const empty_show = document.getElementById("empty-state");
-
 let selected_week = {};
 
 function createSeasonCard() {
@@ -86,7 +85,7 @@ function createHtmlCard(
             <div class="value-block">
 
               <span class="value-label">
-                Previous target
+                Mục tiêu trước
               </span>
 
               <strong class="parameter-value previous-value">
@@ -100,7 +99,7 @@ function createHtmlCard(
             <div class="value-block current-block">
 
               <span class="value-label">
-                Current target
+                Mục tiêu hiện tại 
               </span>
 
               <strong class="parameter-value">
@@ -125,11 +124,11 @@ function renderCard(first, second) {
   const first_week = Object.entries(first).forEach(([keys, values], index) => {
     const statusClass =
       values.current != second_week[index][1].current ? "changed" : "unchanged";
-    const status = statusClass == "changed" ? "Changed" : "No changed";
+    const status = statusClass == "changed" ? "Thay đổi" : "Không thay đổi";
     const message =
       statusClass == "unchanged"
-        ? "No changed between two weeks"
-        : "Have changed between two weeks";
+        ? "Không có sự thay đổi giữa hai tuần "
+        : "Có sự thay đổi giữa hai tuần";
     element.push(
       createHtmlCard(
         keys,
@@ -150,31 +149,31 @@ function createComparationReport() {
     history_crop_comparision[selected_week[0].season][selected_week[0].week];
   const second_week =
     history_crop_comparision[selected_week[1].season][selected_week[1].week];
-  const cnt = countChange(first_week.parameters, second_week.parameters);
+  const cnt = countChange(first_week.parameter, second_week.parameter);
   const week_heading_show = week_show.querySelector(".section-heading");
   const change_count = week_heading_show.querySelector(".record-count");
-  if (cnt != 0) change_count.textContent = `${cnt} parameters changed`;
-  else change_count.textContent = "No changed";
+  if (cnt != 0) change_count.textContent = `${cnt} thông số thay đổi`;
+  else change_count.textContent = "Không có sự thay đổi";
   updateWeekTitle();
   const renderShowCard = week_show.querySelector("#parameter-grid");
   renderShowCard.innerHTML = renderCard(
-    first_week.parameters,
-    second_week.parameters,
+    first_week.parameter,
+    second_week.parameter,
   );
 }
 
-function unshowed(){
-    week_show.hidden = true;
-    empty_show.hidden = false;
+function unshowed() {
+  week_show.hidden = true;
+  empty_show.hidden = false;
 }
 
 function chooseWeek(week_card, season, index) {
   week_card.addEventListener("change", (event) => {
     const week = event.target.value;
-    if (!week){
-        selected_week[index] = null;
-        unshowed();
-        return;
+    if (!week) {
+      selected_week[index] = null;
+      unshowed();
+      return;
     }
     selected_week[index] = {
       season: season,
@@ -192,9 +191,13 @@ function chooseWeek(week_card, season, index) {
   });
 }
 
-filter_grid_card.querySelectorAll(".season-select").forEach((card) => {
-  card.replaceWith(createSeasonCard());
-});
+function initForm() {
+  filter_grid_card.querySelectorAll(".season-select").forEach((card) => {
+    card.replaceWith(createSeasonCard());
+  });
+}
+
+initForm();
 
 filter_grid_card.querySelectorAll(".form-choose").forEach((card, index) => {
   card.addEventListener("change", (event) => {
@@ -215,3 +218,5 @@ filter_grid_card.querySelectorAll(".form-choose").forEach((card, index) => {
     chooseWeek(new_week, season, index);
   });
 });
+
+document.addEventListener("history_crop_comparision_changed", initForm);

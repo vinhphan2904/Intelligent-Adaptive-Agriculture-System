@@ -1,0 +1,375 @@
+/* =========================
+   1. MAIN LAYOUT
+========================= */
+
+.settings-container {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Không ghi đè thiết kế header từ style.css */
+.settings-container > .header {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+/* =========================
+   2. SETTINGS CONTENT
+========================= */
+
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  margin: auto;
+  padding: 30px 35px;
+}
+
+.settings-page-header {
+  margin-bottom: 28px;
+}
+
+.settings-page-header h1 {
+  font-size: 26px;
+  margin-bottom: 8px;
+  color: var(--green-dark);
+}
+
+.settings-page-header p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* =========================
+   3. SEASON CARD
+========================= */
+
+.season-card {
+  width: 100%;
+  max-width: 700px;
+
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+
+  padding: 26px;
+}
+
+/* =========================
+   4. SEASON HEADER
+========================= */
+
+.season-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf1ee;
+}
+
+.season-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.season-status .status-dot {
+  flex-shrink: 0;
+  background-color: #829087;
+}
+
+.season-status .status-dot.active {
+  flex-shrink: 0;
+  background-color: #25864b;
+}
+
+.status-text {
+  color: #829087;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-text.active {
+  color: #25864b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.season-label {
+  color: #9ba89f;
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+/* =========================
+   5. SEASON CONTENT
+========================= */
+
+.season-content {
+  padding: 30px 0;
+}
+
+.section-title {
+  color: #75847a;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.duration {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--green-dark);
+  margin-bottom: 14px;
+}
+
+.start-date {
+  color: #849188;
+  font-size: 13px;
+}
+
+.start-date span {
+  color: #405b49;
+  font-weight: 600;
+}
+
+/* =========================
+   6. SEASON FOOTER
+========================= */
+
+.season-footer {
+  border-top: 1px solid #edf1ee;
+  padding-top: 22px;
+}
+
+.warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+
+  margin-bottom: 22px;
+
+  color: #8b7750;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.warning > span {
+  flex-shrink: 0;
+}
+
+.warning p {
+  max-width: 500px;
+}
+
+/* =========================
+   7. END SEASON BUTTON
+========================= */
+
+.end-season-btn {
+  color: white;
+
+  border: none;
+  border-radius: 8px;
+
+  padding: 12px 20px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.end-season-btn.end {
+  background: #d94b4b;
+  color: white;
+
+  border: none;
+  border-radius: 8px;
+
+  padding: 12px 20px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.end-season-btn.begin {
+  background: #25864b;
+  color: white;
+
+  border: none;
+  border-radius: 8px;
+
+  padding: 12px 20px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.end-season-btn.end:hover {
+  background: #bd3737;
+}
+
+.end-season-btn.begin:hover {
+  background: #279b56;
+}
+
+/* =========================
+   8. POPUP
+========================= */
+
+.season-popup {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0, 0, 0, 0.45);
+
+  display: none;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  z-index: 9999;
+}
+
+.season-popup.show {
+  display: flex;
+}
+
+.season-popup-content {
+  background: white;
+
+  width: 100%;
+  max-width: 400px;
+
+  padding: 30px;
+  border-radius: 16px;
+
+  text-align: center;
+
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+
+  animation: seasonPopupShow 0.25s ease;
+}
+
+.season-popup-icon {
+  width: 65px;
+  height: 65px;
+
+  margin: 0 auto 18px;
+
+  border-radius: 50%;
+
+  background: #e8f6ed;
+  color: var(--green);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  font-size: 28px;
+}
+
+.season-popup-content h2 {
+  color: var(--green-dark);
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.season-popup-content p {
+  color: #7b8980;
+  font-size: 14px;
+  line-height: 1.6;
+
+  margin-bottom: 24px;
+}
+
+.season-popup-content button {
+  width: 100%;
+
+  padding: 12px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: var(--green);
+  color: white;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.season-popup-content button:hover {
+  background: #279b56;
+}
+
+@keyframes seasonPopupShow {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================
+   9. RESPONSIVE
+========================= */
+
+@media (max-width: 900px) {
+  .settings-content {
+    padding: 25px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .settings-content {
+    padding: 20px 15px;
+  }
+
+  .settings-page-header h1 {
+    font-size: 22px;
+  }
+
+  .season-card {
+    padding: 20px;
+  }
+
+  .duration {
+    font-size: 28px;
+  }
+
+  .season-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .season-label {
+    font-size: 10px;
+  }
+
+  .season-footer {
+    padding-top: 18px;
+  }
+
+  .end-season-btn {
+    width: 100%;
+  }
+}

@@ -356,11 +356,25 @@ a {
   padding: 10px 15px;
   border-radius: 8px;
 
-  background: #eaf7ed;
-  color: #269755;
   font-weight: bold;
   font-size: 14px;
 }
+
+.ai-status.good {
+  background: #eaf7ed;
+  color: #269755;
+}
+
+.ai-status.common {
+  background: #ded087;
+  color: #6f6d6d;
+}
+
+.ai-status.bad {
+  background: #dac3c2;
+  color: #e34e49;
+}
+
 
 .ai-result > p {
   color: #89958e;

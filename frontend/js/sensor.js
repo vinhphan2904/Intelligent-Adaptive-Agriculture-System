@@ -189,7 +189,11 @@ function updateChart() {
     createChart(keys, values.value, timeLabels, chartColors[keys], values.unit);
   });
 }
-updateBadge(sensorData["temperature"]);
-updateSensorCard();
-selectCard();
-updateChart();
+
+function initialization() {
+  updateBadge(sensorData["temperature"]);
+  updateSensorCard();
+  selectCard();
+  updateChart();
+}
+initialization();

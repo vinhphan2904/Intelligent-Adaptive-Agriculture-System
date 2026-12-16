@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Cài đặt mùa vụ</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/setting.css" />
+
+    <script type="module" src="../js/setting.js"></script>
+  </head>
+
+  <body>
+    <!-- POPUP -->
+    <div class="season-popup" id="seasonPopup">
+      <div class="season-popup-content">
+        <div class="season-popup-icon">
+          <i class="fa-solid fa-seedling"></i>
+        </div>
+
+        <h2>Chưa có mùa vụ</h2>
+
+        <p>
+          Hiện tại chưa có mùa vụ nào được bắt đầu. Vui lòng bắt đầu mùa vụ mới
+          để hệ thống có thể theo dõi.
+        </p>
+
+        <button id="closePopupBtn">OK</button>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fa-solid fa-leaf"></i>
+          <h2>GreenHouse</h2>
+        </div>
+
+        <div class="menu">
+          <p class="menu-title">MAIN MENU</p>
+
+          <a href="./index.html" class="menu-item">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Tổng quan</span>
+          </a>
+
+          <a href="./sensor.html" class="menu-item">
+            <i class="fa-solid fa-temperature-half"></i>
+            <span>Cảm biến</span>
+          </a>
+
+          <a href="./ai-analysis.html" class="menu-item">
+            <i class="fa-solid fa-brain"></i>
+            <span>Hỗ trợ phân tích</span>
+          </a>
+
+          <a href="./devices.html" class="menu-item">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Điều khiển thiết bị</span>
+          </a>
+
+          <a href="./history.html" class="menu-item">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Lịch sử</span>
+          </a>
+        </div>
+
+        <div class="sidebar-bottom">
+          <a href="#" class="menu-item active">
+            <i class="fa-solid fa-gear"></i>
+            <span>Cài đặt</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="settings-container">
+        <!-- HEADER -->
+        <header class="header">
+          <div>
+            <h1>Dashboard</h1>
+            <p>Chào mừng đến với <b>Smart GreenHouse</b></p>
+          </div>
+
+          <div class="header-right">
+            <div class="status">
+              <span class="status-dot"></span>
+              System Online
+            </div>
+
+            <div class="avatar">
+              <i class="fa-solid fa-user"></i>
+            </div>
+          </div>
+        </header>
+
+        <!-- PAGE CONTENT -->
+        <div class="settings-content">
+          <div class="settings-page-header">
+            <h1>Cài đặt mùa vụ</h1>
+            <p>Quản lý và theo dõi mùa vụ hiện tại của bạn.</p>
+          </div>
+
+          <!-- SEASON CARD -->
+          <section class="season-card">
+            <div class="season-header">
+              <div class="season-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Mùa vụ đang hoạt động</span>
+              </div>
+
+              <span class="season-label">CURRENT SEASON</span>
+            </div>
+
+            <div class="season-content">
+              <p class="section-title">Thời gian đã trôi qua</p>
+
+              <div class="duration" id="seasonDuration">Đang tải...</div>
+
+              <p class="start-date">
+                Bắt đầu từ:
+                <span id="startDate">Đang tải...</span>
+              </p>
+            </div>
+
+            <div class="season-footer">
+              <div class="warning">
+                <span>ⓘ</span>
+
+                <p>
+                  Kết thúc mùa vụ sẽ dừng quá trình theo dõi và bắt đầu chuẩn bị
+                  cho mùa vụ tiếp theo.
+                </p>
+              </div>
+
+              <button id="endSeasonBtn" class="end-season-btn end">
+                Kết thúc mùa vụ
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

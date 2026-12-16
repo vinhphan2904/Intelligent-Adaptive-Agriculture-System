@@ -1,9 +1,6 @@
-import {
-  weeklyReports,
-  environmentRecommendations,
-  averageConditionGrowSeason,
-} from "../data/sensorData.js";
+import { weeklyReports, history_crop_comparision } from "../data/sensorData.js";
 
+console.log(history_crop_comparision);
 const analysis_card = document.querySelector(".analysis-grid");
 const recommendation_card = document.querySelector(".target-list");
 const form_card = document.querySelector("#report-form");
@@ -13,7 +10,7 @@ const chart_drawing_card = comparison_card
   .querySelector(".chart-container")
   .querySelector("#season-chart");
 let currentSeason = 1;
-let currentWeek = 3;
+let currentWeek = 2;
 let dataComparison = [null, null, null];
 
 const chart = new Chart(chart_drawing_card, {
@@ -76,9 +73,6 @@ form_card.addEventListener("submit", (event) => {
     condition: form_card.querySelector("#report-condition").value,
     notes: form_card.querySelector("#report-notes").value,
   };
-  weeklyReports[currentSeason] ??= {};
-  weeklyReports[currentSeason][currentWeek] = reports;
-  currentWeek++;
   form_card.reset();
 });
 
@@ -87,7 +81,7 @@ function updateGrowEvaluation(status, statusClass, message, height, leaves) {
   const description_card = analysis_card.querySelector("#growth-description");
   const info_card = analysis_card.querySelector(".evaluation-info");
   status_card.textContent = status;
-  status_card.classList.remove(["good", "normal", "bad"]);
+  status_card.classList.remove("good", "normal", "bad");
   status_card.classList.add(statusClass);
   description_card.textContent = message;
   info_card.querySelector("#latest-height").textContent = `${height} cm`;
@@ -102,17 +96,18 @@ function updateGrowRecommendation(weekData) {
       `.target-item.${keys}-target`,
     );
     element.querySelector("strong").textContent =
-      `${values.value}${values.unit}`;
+      `${values.current}${values.unit}`;
   });
 }
 
 function updateGrowWeeklys() {
-  const recomment = environmentRecommendations[currentSeason][currentWeek];
+  const recomment =
+    history_crop_comparision[currentSeason][currentWeek].parameter;
   const evaluation = weeklyReports[currentSeason][currentWeek];
   updateGrowRecommendation(recomment);
   updateGrowEvaluation(
-    evaluation.condition,
     evaluation.status,
+    evaluation.statusClass,
     evaluation.notes,
     evaluation.height,
     evaluation.leaves,
@@ -159,8 +154,8 @@ function createHistoryReport() {
               week,
               element.height,
               element.leaves,
-              element.condition,
               element.status,
+              element.statusClass,
               element.notes,
             );
           })
@@ -187,7 +182,7 @@ function createLabelWeekly(Season) {
 }
 
 function createLabelSeason(Season) {
-  const labels = Object.keys(averageConditionGrowSeason[Season]).map((week) => {
+  const labels = Object.keys(weeklyReports[Season]).map((week) => {
     return `Tuần ${week}`;
   });
 
@@ -206,7 +201,7 @@ function getDataWeekly(Season) {
 function getDataSeason(Season) {
   const height = [];
   const leaves = [];
-  Object.values(averageConditionGrowSeason[Season]).forEach((week) => {
+  Object.values(weeklyReports[Season]).forEach((week) => {
     height.push(week.height);
     leaves.push(week.leaves);
   });
@@ -317,8 +312,31 @@ function getSeasonComparison() {
   });
 }
 
-updateGrowWeeklys();
-updateHistoryReport();
-createWeeklyChart();
+function createSelectSeason() {
+  const element = Object.keys(history_crop_comparision).map((cur) => {
+    return `<option value = ${cur}>Vụ ${cur}</option>`;
+  });
+  return `<option value = "">Chọn vụ</option>` + element.join("");
+}
 
-getSeasonComparison();
+function initSelectForm() {
+  const form = comparison_card.querySelectorAll(".form-group");
+  form.forEach((select) => {
+    const element = select.querySelector("select");
+    if (element.id.startsWith("season")) {
+      element.innerHTML = createSelectSeason();
+    }
+  });
+}
+
+function initialization() {
+  initSelectForm();
+  updateGrowWeeklys();
+  updateHistoryReport();
+  createWeeklyChart();
+  getSeasonComparison();
+}
+
+initialization();
+
+document.addEventListener("history_crop_comparision_changed", initSelectForm);

@@ -56,7 +56,7 @@ function updateEnvironment() {
 function updateAI_Analysis() {
   ai_analysis_card.innerHTML = `
                     <div class="ai-status">
-                  <i class="${ai_analysis.icon}"></i>
+                  <i class="fa-solid fa-circle-check"></i>
                   ${ai_analysis.message}
                 </div>
 
@@ -70,11 +70,26 @@ function updateAI_Analysis() {
                 <div class="progress-bar">
                   <div class="progress" style="width: ${ai_analysis.accuracy}%"></div>
                 </div>`;
+  if (ai_analysis.statusClass == "good") {
+    ai_analysis_card.querySelector(".ai-status").className =
+      `ai-status ${ai_analysis.statusClass}`;
+    ai_analysis_card.querySelector("i").className = "fa-solid fa-circle-check";
+  } else if (ai_analysis.statusClass == "common") {
+    ai_analysis_card.querySelector(".ai-status").className =
+      `ai-status ${ai_analysis.statusClass}`;
+    ai_analysis_card.querySelector("i").className =
+      "fa-solid fa-circle-exclamation";
+  } else {
+    ai_analysis_card.querySelector(".ai-status").className =
+      `ai-status ${ai_analysis.statusClass}`;
+    ai_analysis_card.querySelector("i").className =
+      "fa-solid fa-skull-crossbones";
+  }
 }
 
 function updateDevice() {
   Object.entries(devices_status).forEach(([device, value]) => {
-    let element = document.querySelector(`.device.${device}`)
+    let element = document.querySelector(`.device.${device}`);
     if (element) {
       if (value.status) {
         element.querySelector(`.running`).className = "running on";
@@ -83,7 +98,11 @@ function updateDevice() {
   });
 }
 
-updateSensorCard();
-updateEnvironment();
-updateAI_Analysis();
-updateDevice();
+function initialization() {
+  updateSensorCard();
+  updateEnvironment();
+  updateAI_Analysis();
+  updateDevice();
+}
+
+initialization();
