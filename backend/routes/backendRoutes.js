@@ -6,21 +6,27 @@ const {
   postWeatherData,
   postSensorData,
   postEndSeason,
-  postStartSeason
+  postStartSeason,
+  postWeeklyReport,
 } = require("../controllers/backendModuleController");
 
 const {
   verifyDevicePassword,
-  controlDevice
+  lockDevice,
+  lockAllDevices,
+  controlDevice,
 } = require("../controllers/deviceControlController");
 
 Route.post("/verifyDevicePassword", verifyDevicePassword);
+Route.post("/lockDevice", lockDevice);
+Route.post("/lockAllDevices", lockAllDevices);
 
 Route.post("/deviceControl", controlDevice);
 Route.post("/postEnvironmentData", postEnvironmentData);
 Route.post("/postWeatherData", postWeatherData);
 Route.post("/postSensorData", postSensorData);
 Route.post("/postEndSeason", postEndSeason);
-Route.post("/postStartSeason",postStartSeason);
+Route.post("/postStartSeason", postStartSeason);
+Route.post("/postWeeklyReport", postWeeklyReport);
 
 module.exports = Route;

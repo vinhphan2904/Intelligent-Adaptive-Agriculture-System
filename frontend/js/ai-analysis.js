@@ -65,15 +65,39 @@ comparison_card.querySelector(".chart-heading").hidden = true;
 comparison_card.querySelector(".chart-container").hidden = true;
 comparison_card.querySelector(".empty-state").hidden = false;
 
-form_card.addEventListener("submit", (event) => {
+form_card.addEventListener("submit", async (event) => {
   event.preventDefault();
+
   const reports = {
     height: Number(form_card.querySelector("#report-height").value),
     leaves: Number(form_card.querySelector("#report-leaves").value),
     condition: form_card.querySelector("#report-condition").value,
     notes: form_card.querySelector("#report-notes").value,
   };
-  form_card.reset();
+
+  try {
+    const res = await fetch("http://127.0.0.1:8080/postWeeklyReport", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reports),
+    });
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      throw new Error(result.message || "Nộp báo cáo thất bại");
+    }
+
+    alert("Nộp báo cáo thành công");
+    form_card.reset();
+
+    // Refresh dữ liệu weeklyReports
+    if (typeof getWeeklyReports === "function") {
+      // getWeeklyReports được export từ sensorData.js
+    }
+  } catch (err) {
+    alert(`Lỗi: ${err.message}`);
+  }
 });
 
 function updateGrowEvaluation(status, statusClass, message, height, leaves) {

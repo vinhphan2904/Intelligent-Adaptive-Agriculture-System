@@ -316,11 +316,95 @@ const query_postEndSeason = async (id) => {
   }
 };
 
+// =====================================================
+// WEEKLY REPORT (từ web)
+// =====================================================
+const query_postWeeklyReport = async ({ height, leaves, condition, notes }) => {
+  let connection;
+
+  try {
+    connection = await createConnection();
+    await connection.beginTransaction();
+
+    // Lấy tuần mới nhất của season active
+    const [weeks] = await connection.execute(`
+      SELECT w.id
+      FROM weeks w
+      JOIN seasons s ON s.id = w.season
+      WHERE s.ended_at IS NULL
+      ORDER BY w.week_time DESC, w.id DESC
+      LIMIT 1
+      FOR UPDATE
+    `);
+
+    if (weeks.length === 0) {
+      throw new Error("Chưa có mùa vụ hoạt động");
+    }
+
+    const weekId = weeks[0].id;
+
+    // Map condition → status + statusClass
+    const conditionMap = {
+      Good: { status: "Tốt", statusClass: "good" },
+      Normal: { status: "Bình thường", statusClass: "normal" },
+      Poor: { status: "Chậm", statusClass: "bad" },
+    };
+
+    const mapped = conditionMap[condition] || conditionMap.Normal;
+
+    // Kiểm tra đã có báo cáo cho tuần này chưa
+    const [existing] = await connection.execute(
+      `SELECT id FROM weeklyReports WHERE id = ? LIMIT 1`,
+      [weekId]
+    );
+
+    if (existing.length > 0) {
+      // Update
+      await connection.execute(
+        `UPDATE weeklyReports
+         SET status = ?, notes = ?, statusClass = ?, height = ?, leaves = ?
+         WHERE id = ?`,
+        [
+          mapped.status,
+          notes,
+          mapped.statusClass,
+          Math.round(height),
+          Math.round(leaves),
+          weekId,
+        ]
+      );
+    } else {
+      // Insert (các cột growth mặc định 0 — sẽ tính sau nếu cần)
+      await connection.execute(
+        `INSERT INTO weeklyReports
+           (id, status, notes, statusClass, height, leaves, leaves_growth, height_growth)
+         VALUES (?, ?, ?, ?, ?, ?, 0, 0)`,
+        [
+          weekId,
+          mapped.status,
+          notes,
+          mapped.statusClass,
+          Math.round(height),
+          Math.round(leaves),
+        ]
+      );
+    }
+
+    await connection.commit();
+  } catch (err) {
+    if (connection) await connection.rollback();
+    throw err;
+  } finally {
+    if (connection) await connection.end();
+  }
+};
+
 module.exports = {
   query_postEnvironmentData,
   query_postWeatherData,
   query_postSensorData,
   query_postEndSeason,
   query_postStartSeason,
-  query_syncSeasonWeeks
+  query_syncSeasonWeeks,
+  query_postWeeklyReport,
 };
