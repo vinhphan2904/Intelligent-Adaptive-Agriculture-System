@@ -176,24 +176,6 @@ function createMqtt_Connection() {
 // PUBLISH LỆNH XUỐNG ESP
 // =====================================================
 
-function publishRaw(payload) {
-    return new Promise((resolve, reject) => {
-        if (!mqttClient.connected) {
-            return reject(new Error("MQTT chưa kết nối"));
-        }
-
-        mqttClient.publish(
-            TOPIC_TO_ESP,
-            JSON.stringify(payload),
-            { qos: 1 },
-            (err) => {
-                if (err) return reject(err);
-                resolve(payload);
-            }
-        );
-    });
-}
-
 function publishDeviceCommand(device, status) {
     return publishRaw({
         type: "device_control",
@@ -203,25 +185,25 @@ function publishDeviceCommand(device, status) {
     });
 }
 
-function publishUnlockDevice(device) {
+function publishPowerOn(device) {
     return publishRaw({
-        type: "unlock",
+        type: "power_on",
         device,
         timestamp: Date.now(),
     });
 }
 
-function publishLockDevice(device) {
+function publishPowerOff(device) {
     return publishRaw({
-        type: "lock",
+        type: "power_off",
         device,
         timestamp: Date.now(),
     });
 }
 
-function publishLockAll() {
+function publishPowerAllOff() {
     return publishRaw({
-        type: "lock_all",
+        type: "power_all_off",
         timestamp: Date.now(),
     });
 }
@@ -229,7 +211,7 @@ function publishLockAll() {
 module.exports = {
     createMqtt_Connection,
     publishDeviceCommand,
-    publishUnlockDevice,
-    publishLockDevice,
-    publishLockAll,
+    publishPowerOn,
+    publishPowerOff,
+    publishPowerAllOff,
 };

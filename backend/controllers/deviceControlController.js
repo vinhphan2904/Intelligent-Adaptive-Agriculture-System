@@ -2,9 +2,9 @@ const crypto = require("crypto");
 
 const {
     publishDeviceCommand,
-    publishUnlockDevice,
-    publishLockDevice,
-    publishLockAll,
+    publishPowerOn,
+    publishPowerOff,
+    publishPowerAllOff,
 } = require("../config/configMqtt_Connection");
 
 const createConnection = require("../config/createConnectionMysql");
@@ -22,9 +22,6 @@ const deviceTokens = new Map();
 
 const TOKEN_DURATION = 15 * 60 * 1000;
 
-// =====================================================
-// UPDATE devices.lock TRONG DB
-// =====================================================
 async function setDeviceLock(device, lockValue) {
     const connection = await createConnection();
     try {
@@ -37,9 +34,7 @@ async function setDeviceLock(device, lockValue) {
     }
 }
 
-// =====================================================
-// VERIFY PASSWORD → UNLOCK DEVICE
-// =====================================================
+// VERIFY PASSWORD → POWER ON
 const verifyDevicePassword = (req, res) => {
     const { password, device } = req.body;
 
@@ -87,10 +82,8 @@ const verifyDevicePassword = (req, res) => {
         expiresAt: Date.now() + TOKEN_DURATION,
     });
 
-    // Publish unlock xuống ESP + update DB
-    // Không await để tránh block response
-    publishUnlockDevice(device).catch((err) => {
-        console.error("publishUnlockDevice:", err.message);
+    publishPowerOn(device).catch((err) => {
+        console.error("publishPowerOn:", err.message);
     });
 
     setDeviceLock(device, false).catch((err) => {
@@ -104,10 +97,8 @@ const verifyDevicePassword = (req, res) => {
     });
 };
 
-// =====================================================
-// LOCK DEVICE (cần token)
-// =====================================================
-const lockDevice = async (req, res) => {
+// POWER OFF DEVICE
+const powerOffDevice = async (req, res) => {
     try {
         const authorization = req.headers.authorization || "";
         const token = authorization.startsWith("Bearer ")
@@ -134,12 +125,12 @@ const lockDevice = async (req, res) => {
 
         deviceTokens.delete(token);
 
-        await publishLockDevice(device);
+        await publishPowerOff(device);
         await setDeviceLock(device, true);
 
         return res.status(200).json({
             success: true,
-            message: "Đã khóa thiết bị",
+            message: "Đã tắt nguồn thiết bị",
         });
     } catch (err) {
         console.error(err.message);
@@ -150,18 +141,13 @@ const lockDevice = async (req, res) => {
     }
 };
 
-// =====================================================
-// LOCK ALL (khi reload / rời trang)
-// =====================================================
-const lockAllDevices = async (req, res) => {
+// POWER OFF ALL (reload / rời trang)
+const powerOffAllDevices = async (req, res) => {
     try {
-        // Xoá hết token
         deviceTokens.clear();
 
-        // Publish lock_all xuống ESP
-        await publishLockAll();
+        await publishPowerAllOff();
 
-        // Update DB tất cả về lock = 1
         const connection = await createConnection();
         try {
             await connection.execute(`UPDATE devices SET lock = 1`);
@@ -171,7 +157,7 @@ const lockAllDevices = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Đã khóa tất cả thiết bị",
+            message: "Đã tắt nguồn tất cả thiết bị",
         });
     } catch (err) {
         console.error(err.message);
@@ -182,9 +168,7 @@ const lockAllDevices = async (req, res) => {
     }
 };
 
-// =====================================================
-// CONTROL DEVICE
-// =====================================================
+// CONTROL DEVICE (toggle khi đang powered)
 const controlDevice = async (req, res) => {
     try {
         const authorization = req.headers.authorization || "";
@@ -246,7 +230,7 @@ const controlDevice = async (req, res) => {
 
 module.exports = {
     verifyDevicePassword,
-    lockDevice,
-    lockAllDevices,
+    powerOffDevice,
+    powerOffAllDevices,
     controlDevice,
 };

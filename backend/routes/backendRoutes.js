@@ -12,14 +12,14 @@ const {
 
 const {
   verifyDevicePassword,
-  lockDevice,
-  lockAllDevices,
+  powerOffDevice,
+  powerOffAllDevices,
   controlDevice,
 } = require("../controllers/deviceControlController");
 
 Route.post("/verifyDevicePassword", verifyDevicePassword);
-Route.post("/lockDevice", lockDevice);
-Route.post("/lockAllDevices", lockAllDevices);
+Route.post("/powerOffDevice", powerOffDevice);
+Route.post("/powerOffAllDevices", powerOffAllDevices);
 
 Route.post("/deviceControl", controlDevice);
 Route.post("/postEnvironmentData", postEnvironmentData);

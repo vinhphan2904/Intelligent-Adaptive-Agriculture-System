@@ -200,12 +200,30 @@ const query_getEnvironmentData = async () => {
   let connection;
   try {
     connection = await createConnection();
+
+    // Check xem season active đã có batch environment nào chưa
+    const [batches] = await connection.execute(`
+      SELECT COUNT(*) as cnt
+      FROM environmentData_batch eb
+      JOIN weeks w ON w.id = eb.week_id
+      JOIN seasons s ON s.id = w.season
+      WHERE s.ended_at IS NULL
+    `);
+
+    if (batches[0].cnt === 0) {
+      // Chưa có data → trả về bảng với value = NULL
+      const [row] = await connection.execute(
+        `SELECT parameter, NULL as value, unit FROM environmentData`
+      );
+      return row;
+    }
+
     const [row] = await connection.execute(`select * from environmentData`);
     return row;
   } catch (err) {
     throw err;
   } finally {
-    connection.end();
+    await connection.end();
   }
 };
 
@@ -314,19 +332,23 @@ const query_getWeeklyReports = async () => {
   let connection;
   try {
     connection = await createConnection();
-    const [row] = await connection.execute(`SELECT
-ss.id as season,
-w.week_time as week,
-wR.status as status,
-wR.notes,
-wR.statusClass,
-wR.height,
-wR.leaves
-from seasons ss
-join weeks w
-on ss.id = w.season 
-join weeklyReports wR
-on w.id = wR.id`);
+    const [row] = await connection.execute(`
+      SELECT
+        ss.id as season,
+        w.week_time as week,
+        wR.status as status,
+        wR.notes,
+        wR.statusClass,
+        wR.height,
+        wR.leaves,
+        ai.message as ai_message,
+        ai.accuracy as ai_accuracy,
+        ai.status as ai_status
+      FROM seasons ss
+      JOIN weeks w ON ss.id = w.season
+      JOIN weeklyReports wR ON w.id = wR.id
+      LEFT JOIN ai_analysis ai ON ai.week_id = w.id
+    `);
     return row;
   } catch (err) {
     throw err;

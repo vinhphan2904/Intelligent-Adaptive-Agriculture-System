@@ -1,6 +1,7 @@
 import { weeklyReports, history_crop_comparision } from "../data/sensorData.js";
 
 console.log(history_crop_comparision);
+
 const analysis_card = document.querySelector(".analysis-grid");
 const recommendation_card = document.querySelector(".target-list");
 const form_card = document.querySelector("#report-form");
@@ -9,6 +10,7 @@ const comparison_card = document.querySelector(".chart-card.comparison");
 const chart_drawing_card = comparison_card
   .querySelector(".chart-container")
   .querySelector("#season-chart");
+
 let currentSeason = 1;
 let currentWeek = 2;
 let dataComparison = [null, null, null];
@@ -52,7 +54,6 @@ const chart = new Chart(chart_drawing_card, {
       x: {},
       y: {
         beginAtZero: false,
-
         title: {
           display: true,
           text: "Giá trị",
@@ -61,10 +62,14 @@ const chart = new Chart(chart_drawing_card, {
     },
   },
 });
+
 comparison_card.querySelector(".chart-heading").hidden = true;
 comparison_card.querySelector(".chart-container").hidden = true;
 comparison_card.querySelector(".empty-state").hidden = false;
 
+// =====================================================
+// SUBMIT WEEKLY REPORT
+// =====================================================
 form_card.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -90,54 +95,78 @@ form_card.addEventListener("submit", async (event) => {
 
     alert("Nộp báo cáo thành công");
     form_card.reset();
-
-    // Refresh dữ liệu weeklyReports
-    if (typeof getWeeklyReports === "function") {
-      // getWeeklyReports được export từ sensorData.js
-    }
   } catch (err) {
     alert(`Lỗi: ${err.message}`);
   }
 });
 
+// =====================================================
+// RENDER EVALUATION CARD
+// =====================================================
 function updateGrowEvaluation(status, statusClass, message, height, leaves) {
   const status_card = analysis_card.querySelector("#growth-status");
   const description_card = analysis_card.querySelector("#growth-description");
   const info_card = analysis_card.querySelector(".evaluation-info");
+
   status_card.textContent = status;
   status_card.classList.remove("good", "normal", "bad");
   status_card.classList.add(statusClass);
+
   description_card.textContent = message;
+
   info_card.querySelector("#latest-height").textContent = `${height} cm`;
   info_card.querySelector("#latest-leaves").textContent = leaves;
 }
 
 function updateGrowRecommendation(weekData) {
-  Object.entries(weekData).forEach(([keys, values], index) => {
-    if (!recommendation_card.querySelector(`.target-item.${keys}-target`))
-      return;
+  if (!weekData) return;
+
+  Object.entries(weekData).forEach(([keys, values]) => {
     const element = recommendation_card.querySelector(
       `.target-item.${keys}-target`,
     );
+    if (!element) return;
     element.querySelector("strong").textContent =
       `${values.current}${values.unit}`;
   });
 }
 
+// =====================================================
+// UPDATE WEEKLY EVALUATION — ƯU TIÊN AI
+// =====================================================
 function updateGrowWeeklys() {
   const recomment =
-    history_crop_comparision[currentSeason][currentWeek].parameter;
-  const evaluation = weeklyReports[currentSeason][currentWeek];
+    history_crop_comparision?.[currentSeason]?.[currentWeek]?.parameter || {};
+
+  const evaluation = weeklyReports?.[currentSeason]?.[currentWeek] || {};
+
+  if (Object.keys(evaluation).length === 0) return;
+
   updateGrowRecommendation(recomment);
+
+  const statusMap = {
+    good: "Tốt",
+    normal: "Bình thường",
+    bad: "Chậm",
+  };
+
+  // Ưu tiên AI, fallback về status user nhập
+  const aiStatus = evaluation.ai_status || evaluation.statusClass || "normal";
+  const aiMessage = evaluation.ai_message || evaluation.notes || "";
+  const aiLabel = statusMap[aiStatus] || evaluation.status || "Bình thường";
+
   updateGrowEvaluation(
-    evaluation.status,
-    evaluation.statusClass,
-    evaluation.notes,
+    aiLabel,
+    aiStatus,
+    aiMessage,
     evaluation.height,
     evaluation.leaves,
   );
 }
 
+// =====================================================
+// REPORT HISTORY
+// =====================================================
 function countReports() {
   return Object.values(weeklyReports).reduce((accumulator, currentValue) => {
     return accumulator + Object.values(currentValue).length;
@@ -154,9 +183,9 @@ function renderHtmlReport(
   message,
 ) {
   return `
-  <div class ="report-item">
+  <div class="report-item">
     <div>
-      <h4>Vụ ${String(season).padStart(2, "0")} Tuần ${String(week.padStart(2, "0"))}</h4>\
+      <h4>Vụ ${String(season).padStart(2, "0")} Tuần ${String(week).padStart(2, "0")}</h4>
       <p>${height} cm - ${leaves} lá - ${message}</p>
     </div>
     <div class="report-status ${statusClass}">${status}</div>
@@ -173,6 +202,8 @@ function createHistoryReport() {
         Object.entries(values)
           .reverse()
           .map(([week, element]) => {
+            // Ưu tiên AI message nếu có
+            const message = element.ai_message || element.notes || "";
             return renderHtmlReport(
               keys,
               week,
@@ -180,7 +211,7 @@ function createHistoryReport() {
               element.leaves,
               element.status,
               element.statusClass,
-              element.notes,
+              message,
             );
           })
           .join(""),
@@ -197,24 +228,24 @@ function updateHistoryReport() {
   historyReport_card.innerHTML = createHistoryReport();
 }
 
+// =====================================================
+// CHARTS
+// =====================================================
 function createLabelWeekly(Season) {
-  const labels = Object.keys(weeklyReports[Season]).map((week) => {
-    return `Tuần ${week}`;
-  });
-
-  return labels;
+  if (!weeklyReports[Season]) return [];
+  return Object.keys(weeklyReports[Season]).map((week) => `Tuần ${week}`);
 }
 
 function createLabelSeason(Season) {
-  const labels = Object.keys(weeklyReports[Season]).map((week) => {
-    return `Tuần ${week}`;
-  });
-
-  return labels;
+  if (!weeklyReports[Season]) return [];
+  return Object.keys(weeklyReports[Season]).map((week) => `Tuần ${week}`);
 }
+
 function getDataWeekly(Season) {
   const height = [];
   const leaves = [];
+  if (!weeklyReports[Season]) return [height, leaves];
+
   Object.values(weeklyReports[Season]).forEach((week) => {
     height.push(week.height);
     leaves.push(week.leaves);
@@ -225,6 +256,8 @@ function getDataWeekly(Season) {
 function getDataSeason(Season) {
   const height = [];
   const leaves = [];
+  if (!weeklyReports[Season]) return [height, leaves];
+
   Object.values(weeklyReports[Season]).forEach((week) => {
     height.push(week.height);
     leaves.push(week.leaves);
@@ -235,7 +268,8 @@ function getDataSeason(Season) {
 function createWeeklyChart() {
   const element = document.getElementById("growth-chart");
   const [height, leaves] = getDataWeekly(currentSeason);
-  const elementChart = new Chart(element, {
+
+  new Chart(element, {
     type: "line",
     data: {
       labels: createLabelWeekly(currentSeason),
@@ -289,6 +323,7 @@ function createLabelDataSeason() {
   const secondSeason = createLabelSeason(dataComparison[1]);
   return firstSeason.length > secondSeason.length ? firstSeason : secondSeason;
 }
+
 function createComparisonChart() {
   const chart_heading_card = comparison_card.querySelector(".chart-heading");
   const labels = createLabelDataSeason();
@@ -297,18 +332,22 @@ function createComparisonChart() {
     getDataSeason(dataComparison[0]),
     getDataSeason(dataComparison[1]),
   ];
+
   chart.data.datasets[0].label = `Vụ ${String(dataComparison[0]).padStart(2, "0")}`;
   chart.data.datasets[1].label = `Vụ ${String(dataComparison[1]).padStart(2, "0")}`;
   chart.data.datasets[0].data = data[0][attributes];
   chart.data.datasets[1].data = data[1][attributes];
   chart.data.labels = labels;
+
   comparison_card.querySelector(".chart-heading").hidden = false;
   comparison_card.querySelector(".chart-container").hidden = false;
   comparison_card.querySelector(".empty-state").hidden = true;
 
   chart.update();
+
   const property = dataComparison[2] == "height" ? "chiều cao" : "số lượng lá";
   const unit = dataComparison[2] == "height" ? "cm" : "";
+
   chart_heading_card.querySelector(".comparison-title").textContent =
     `So sánh ${property} của cây`;
   chart_heading_card.querySelector(".chart-unit").textContent = unit;
@@ -316,15 +355,17 @@ function createComparisonChart() {
 
 function getSeasonComparison() {
   const card = comparison_card.querySelectorAll(".form-group");
+
   card.forEach((element, index) => {
     element.addEventListener("change", (event) => {
-      console.log(event.target.value);
       if (!event.target.value) {
         dataComparison[index] = null;
-      } else dataComparison[index] = String(event.target.value);
-      const cnt = dataComparison.filter((data) => {
-        return data != null;
-      }).length;
+      } else {
+        dataComparison[index] = String(event.target.value);
+      }
+
+      const cnt = dataComparison.filter((d) => d != null).length;
+
       if (cnt == 3) {
         createComparisonChart();
       } else {
@@ -338,9 +379,9 @@ function getSeasonComparison() {
 
 function createSelectSeason() {
   const element = Object.keys(history_crop_comparision).map((cur) => {
-    return `<option value = ${cur}>Vụ ${cur}</option>`;
+    return `<option value="${cur}">Vụ ${cur}</option>`;
   });
-  return `<option value = "">Chọn vụ</option>` + element.join("");
+  return `<option value="">Chọn vụ</option>` + element.join("");
 }
 
 function initSelectForm() {
@@ -353,6 +394,9 @@ function initSelectForm() {
   });
 }
 
+// =====================================================
+// INITIALIZATION
+// =====================================================
 function initialization() {
   initSelectForm();
   updateGrowWeeklys();
@@ -364,3 +408,9 @@ function initialization() {
 initialization();
 
 document.addEventListener("history_crop_comparision_changed", initSelectForm);
+
+// Re-render khi sensorData.js cập nhật weeklyReports (polling)
+setInterval(() => {
+  updateGrowWeeklys();
+  updateHistoryReport();
+}, 5000);

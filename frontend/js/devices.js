@@ -10,8 +10,8 @@ const DEVICE_NAMES = {
   window: "Cửa thông gió",
 };
 
-// Thiết bị đang được phép điều khiển (đã verify password)
-const unlockedDevices = new Set();
+// Thiết bị đang được cấp nguồn (màu xanh)
+const poweredDevices = new Set();
 
 // Token theo device
 const deviceTokens = new Map();
@@ -83,6 +83,9 @@ function renderDevice(deviceName, device) {
     deviceInfo[1].lastElementChild.textContent = device.location;
   }
 
+  const isPowered = poweredDevices.has(deviceName);
+
+  // Badge trạng thái
   statusElement.classList.toggle("on", device.status);
   statusElement.classList.toggle("off", !device.status);
   statusElement.innerHTML = `
@@ -90,8 +93,7 @@ function renderDevice(deviceName, device) {
     ${device.status ? "Bật" : "Tắt"}
   `;
 
-  const isUnlocked = unlockedDevices.has(deviceName);
-
+  // Toggle + chế độ điều khiển
   lockedContent.innerHTML = `
     <div class="control-row">
       <span>Trạng thái</span>
@@ -101,22 +103,23 @@ function renderDevice(deviceName, device) {
           class="device-toggle"
           data-device="${deviceName}"
           ${device.status ? "checked" : ""}
-          ${isUnlocked ? "" : "disabled"}
+          ${isPowered ? "" : "disabled"}
         >
         <span class="switch-slider"></span>
       </label>
     </div>
     <div class="control-row">
       <span>Chế độ điều khiển</span>
-      <strong>${isUnlocked ? "Thủ công" : "Tự động"}</strong>
+      <strong>${isPowered ? "Thủ công" : "Tự động"}</strong>
     </div>
   `;
 
-  card.classList.toggle("unlocked", isUnlocked);
+  // Giữ class "unlocked" cho CSS đang dùng
+  card.classList.toggle("unlocked", isPowered);
 
-  unlockButton.innerHTML = isUnlocked
-    ? `<i class="fa-solid fa-lock-open"></i> Khóa điều khiển`
-    : `<i class="fa-solid fa-lock"></i> Mở khóa điều khiển`;
+  unlockButton.innerHTML = isPowered
+    ? `<i class="fa-solid fa-power-off"></i> Tắt nguồn thiết bị`
+    : `<i class="fa-solid fa-power-off"></i> Bật nguồn điều khiển`;
 }
 
 function updateAllDevices() {
@@ -159,7 +162,7 @@ togglePassword.addEventListener("click", () => {
 });
 
 // ==========================================
-// VERIFY PASSWORD → UNLOCK
+// VERIFY PASSWORD → POWER ON
 // ==========================================
 passwordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -177,7 +180,6 @@ passwordForm.addEventListener("submit", async (event) => {
   passwordError.textContent = "";
 
   try {
-    // FIX: gửi kèm device
     const result = await requestAPI("/verifyDevicePassword", {
       method: "POST",
       body: JSON.stringify({
@@ -192,7 +194,7 @@ passwordForm.addEventListener("submit", async (event) => {
 
     const deviceName = selectedDevice;
 
-    unlockedDevices.add(deviceName);
+    poweredDevices.add(deviceName);
     deviceTokens.set(deviceName, result.token);
 
     closePasswordModal();
@@ -210,7 +212,7 @@ passwordForm.addEventListener("submit", async (event) => {
 });
 
 // ==========================================
-// LOCK / UNLOCK BUTTON
+// POWER ON / POWER OFF BUTTON
 // ==========================================
 deviceGrid.addEventListener("click", async (event) => {
   const unlockButton = event.target.closest(".unlock-button");
@@ -218,12 +220,12 @@ deviceGrid.addEventListener("click", async (event) => {
 
   const deviceName = unlockButton.dataset.device;
 
-  if (unlockedDevices.has(deviceName)) {
-    // Lock device
+  if (poweredDevices.has(deviceName)) {
+    // Tắt nguồn
     const token = deviceTokens.get(deviceName);
 
     try {
-      await requestAPI("/lockDevice", {
+      await requestAPI("/powerOffDevice", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -231,11 +233,12 @@ deviceGrid.addEventListener("click", async (event) => {
         body: JSON.stringify({ device: deviceName }),
       });
 
-      unlockedDevices.delete(deviceName);
+      poweredDevices.delete(deviceName);
       deviceTokens.delete(deviceName);
+      devices_status[deviceName].status = false;
       renderDevice(deviceName, devices_status[deviceName]);
     } catch (err) {
-      alert(`Khóa thiết bị thất bại: ${err.message}`);
+      alert(`Tắt nguồn thất bại: ${err.message}`);
     }
     return;
   }
@@ -252,7 +255,7 @@ deviceGrid.addEventListener("change", async (event) => {
 
   const deviceName = toggle.dataset.device;
 
-  if (!unlockedDevices.has(deviceName)) {
+  if (!poweredDevices.has(deviceName)) {
     toggle.checked = devices_status[deviceName].status;
     return;
   }
@@ -264,7 +267,6 @@ deviceGrid.addEventListener("change", async (event) => {
   toggle.disabled = true;
 
   try {
-    // FIX: gửi {device, status}
     const result = await requestAPI("/controlDevice", {
       method: "POST",
       headers: {
@@ -291,18 +293,16 @@ deviceGrid.addEventListener("change", async (event) => {
 });
 
 // ==========================================
-// KHI RELOAD / RỜI TRANG → KHÓA TẤT CẢ
+// RELOAD / RỜI TRANG → TẮT NGUỒN TẤT CẢ
 // ==========================================
-async function lockAllOnLeave() {
-  // Dùng sendBeacon để đảm bảo request gửi đi dù trang đóng
+function powerOffAllOnLeave() {
   try {
     const blob = new Blob([JSON.stringify({})], {
       type: "application/json",
     });
-    navigator.sendBeacon(`${API_URL}/lockAllDevices`, blob);
+    navigator.sendBeacon(`${API_URL}/powerOffAllDevices`, blob);
   } catch (err) {
-    // fallback: fetch keepalive
-    fetch(`${API_URL}/lockAllDevices`, {
+    fetch(`${API_URL}/powerOffAllDevices`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}",
@@ -312,16 +312,15 @@ async function lockAllOnLeave() {
 }
 
 window.addEventListener("beforeunload", () => {
-  if (unlockedDevices.size > 0) {
-    lockAllOnLeave();
+  if (poweredDevices.size > 0) {
+    powerOffAllOnLeave();
   }
 });
 
 // ==========================================
 // INITIALIZE
 // ==========================================
-// Mỗi lần tải trang → chưa unlock gì
-unlockedDevices.clear();
+poweredDevices.clear();
 deviceTokens.clear();
 
 updateAllDevices();
