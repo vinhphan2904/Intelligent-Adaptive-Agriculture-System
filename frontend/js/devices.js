@@ -10,12 +10,10 @@ const DEVICE_NAMES = {
   window: "Cửa thông gió",
 };
 
-// Thiết bị đang được cấp nguồn (màu xanh)
-const poweredDevices = new Set();
-
-// Token theo device
+// Thiết bị đã verify password trong session này
+// Reset khi reload trang
+const unlockedDevices = new Set();
 const deviceTokens = new Map();
-
 let selectedDevice = null;
 
 // ==========================================
@@ -43,13 +41,10 @@ async function requestAPI(endpoint, options = {}) {
       ...options.headers,
     },
   });
-
   const result = await response.json();
-
   if (!response.ok) {
     throw new Error(result.message || "Request failed");
   }
-
   return result;
 }
 
@@ -61,7 +56,6 @@ function updateDeviceOverview() {
   const active = Object.values(devices_status).filter(
     (device) => device.status,
   ).length;
-
   totalDeviceCard.textContent = total;
   activeDevicesCard.textContent = active;
 }
@@ -83,9 +77,9 @@ function renderDevice(deviceName, device) {
     deviceInfo[1].lastElementChild.textContent = device.location;
   }
 
-  const isPowered = poweredDevices.has(deviceName);
+  const unlocked = unlockedDevices.has(deviceName);
 
-  // Badge trạng thái
+  // Badge trạng thái thực tế
   statusElement.classList.toggle("on", device.status);
   statusElement.classList.toggle("off", !device.status);
   statusElement.innerHTML = `
@@ -93,7 +87,7 @@ function renderDevice(deviceName, device) {
     ${device.status ? "Bật" : "Tắt"}
   `;
 
-  // Toggle + chế độ điều khiển
+  // Toggle: DISABLED cho đến khi unlock (verify password)
   lockedContent.innerHTML = `
     <div class="control-row">
       <span>Trạng thái</span>
@@ -103,23 +97,22 @@ function renderDevice(deviceName, device) {
           class="device-toggle"
           data-device="${deviceName}"
           ${device.status ? "checked" : ""}
-          ${isPowered ? "" : "disabled"}
+          ${unlocked ? "" : "disabled"}
         >
         <span class="switch-slider"></span>
       </label>
     </div>
     <div class="control-row">
       <span>Chế độ điều khiển</span>
-      <strong>${isPowered ? "Thủ công" : "Tự động"}</strong>
+      <strong>${unlocked ? "Thủ công" : "Tự động"}</strong>
     </div>
   `;
 
-  // Giữ class "unlocked" cho CSS đang dùng
-  card.classList.toggle("unlocked", isPowered);
+  card.classList.toggle("unlocked", unlocked);
 
-  unlockButton.innerHTML = isPowered
-    ? `<i class="fa-solid fa-power-off"></i> Tắt nguồn thiết bị`
-    : `<i class="fa-solid fa-power-off"></i> Bật nguồn điều khiển`;
+  unlockButton.innerHTML = unlocked
+    ? `<i class="fa-solid fa-lock-open"></i> Khóa điều khiển`
+    : `<i class="fa-solid fa-lock"></i> Mở khóa điều khiển`;
 }
 
 function updateAllDevices() {
@@ -162,11 +155,10 @@ togglePassword.addEventListener("click", () => {
 });
 
 // ==========================================
-// VERIFY PASSWORD → POWER ON
+// VERIFY PASSWORD → UNLOCK
 // ==========================================
 passwordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-
   if (!selectedDevice) return;
 
   const password = passwordInput.value;
@@ -182,10 +174,7 @@ passwordForm.addEventListener("submit", async (event) => {
   try {
     const result = await requestAPI("/verifyDevicePassword", {
       method: "POST",
-      body: JSON.stringify({
-        password,
-        device: selectedDevice,
-      }),
+      body: JSON.stringify({ password, device: selectedDevice }),
     });
 
     if (!result.success || !result.token) {
@@ -193,8 +182,7 @@ passwordForm.addEventListener("submit", async (event) => {
     }
 
     const deviceName = selectedDevice;
-
-    poweredDevices.add(deviceName);
+    unlockedDevices.add(deviceName);
     deviceTokens.set(deviceName, result.token);
 
     closePasswordModal();
@@ -212,42 +200,28 @@ passwordForm.addEventListener("submit", async (event) => {
 });
 
 // ==========================================
-// POWER ON / POWER OFF BUTTON
+// LOCK / UNLOCK BUTTON
 // ==========================================
-deviceGrid.addEventListener("click", async (event) => {
+deviceGrid.addEventListener("click", (event) => {
   const unlockButton = event.target.closest(".unlock-button");
   if (!unlockButton) return;
 
   const deviceName = unlockButton.dataset.device;
 
-  if (poweredDevices.has(deviceName)) {
-    // Tắt nguồn
-    const token = deviceTokens.get(deviceName);
-
-    try {
-      await requestAPI("/powerOffDevice", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ device: deviceName }),
-      });
-
-      poweredDevices.delete(deviceName);
-      deviceTokens.delete(deviceName);
-      devices_status[deviceName].status = false;
-      renderDevice(deviceName, devices_status[deviceName]);
-    } catch (err) {
-      alert(`Tắt nguồn thất bại: ${err.message}`);
-    }
+  if (unlockedDevices.has(deviceName)) {
+    // Khóa lại — chỉ xoá trong RAM
+    unlockedDevices.delete(deviceName);
+    deviceTokens.delete(deviceName);
+    renderDevice(deviceName, devices_status[deviceName]);
     return;
   }
 
+  // Mở khóa → verify password
   openPasswordModal(deviceName);
 });
 
 // ==========================================
-// DEVICE CONTROL
+// TOGGLE CONTROL
 // ==========================================
 deviceGrid.addEventListener("change", async (event) => {
   const toggle = event.target.closest(".device-toggle");
@@ -255,23 +229,20 @@ deviceGrid.addEventListener("change", async (event) => {
 
   const deviceName = toggle.dataset.device;
 
-  if (!poweredDevices.has(deviceName)) {
+  // Phải unlock trước (double-check)
+  if (!unlockedDevices.has(deviceName)) {
     toggle.checked = devices_status[deviceName].status;
     return;
   }
 
   const oldStatus = devices_status[deviceName].status;
   const newStatus = toggle.checked;
-  const token = deviceTokens.get(deviceName);
 
   toggle.disabled = true;
 
   try {
-    const result = await requestAPI("/controlDevice", {
+    const result = await requestAPI("/deviceControl", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       body: JSON.stringify({
         device: deviceName,
         status: newStatus,
@@ -285,7 +256,6 @@ deviceGrid.addEventListener("change", async (event) => {
     devices_status[deviceName].status = newStatus;
     updateAllDevices();
   } catch (err) {
-    console.error(err.message);
     devices_status[deviceName].status = oldStatus;
     alert(`Điều khiển ${DEVICE_NAMES[deviceName]} thất bại: ${err.message}`);
     updateAllDevices();
@@ -293,34 +263,9 @@ deviceGrid.addEventListener("change", async (event) => {
 });
 
 // ==========================================
-// RELOAD / RỜI TRANG → TẮT NGUỒN TẤT CẢ
+// INITIALIZE — reset unlock khi load
 // ==========================================
-function powerOffAllOnLeave() {
-  try {
-    const blob = new Blob([JSON.stringify({})], {
-      type: "application/json",
-    });
-    navigator.sendBeacon(`${API_URL}/powerOffAllDevices`, blob);
-  } catch (err) {
-    fetch(`${API_URL}/powerOffAllDevices`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-      keepalive: true,
-    }).catch(() => {});
-  }
-}
-
-window.addEventListener("beforeunload", () => {
-  if (poweredDevices.size > 0) {
-    powerOffAllOnLeave();
-  }
-});
-
-// ==========================================
-// INITIALIZE
-// ==========================================
-poweredDevices.clear();
+unlockedDevices.clear();
 deviceTokens.clear();
 
 updateAllDevices();

@@ -4,7 +4,6 @@ const {
     publishDeviceCommand,
     publishPowerOn,
     publishPowerOff,
-    publishPowerAllOff,
 } = require("../config/configMqtt_Connection");
 
 const createConnection = require("../config/createConnectionMysql");
@@ -22,11 +21,14 @@ const deviceTokens = new Map();
 
 const TOKEN_DURATION = 15 * 60 * 1000;
 
+// =====================================================
+// UPDATE devices.lock TRONG DB
+// =====================================================
 async function setDeviceLock(device, lockValue) {
     const connection = await createConnection();
     try {
         await connection.execute(
-            `UPDATE devices SET lock = ? WHERE device_id = ?`,
+            "UPDATE devices SET `lock` = ? WHERE device_id = ?",
             [lockValue ? 1 : 0, device]
         );
     } finally {
@@ -34,7 +36,9 @@ async function setDeviceLock(device, lockValue) {
     }
 }
 
-// VERIFY PASSWORD → POWER ON
+// =====================================================
+// VERIFY PASSWORD — CHỈ VERIFY, KHÔNG POWER ON
+// =====================================================
 const verifyDevicePassword = (req, res) => {
     const { password, device } = req.body;
 
@@ -82,14 +86,6 @@ const verifyDevicePassword = (req, res) => {
         expiresAt: Date.now() + TOKEN_DURATION,
     });
 
-    publishPowerOn(device).catch((err) => {
-        console.error("publishPowerOn:", err.message);
-    });
-
-    setDeviceLock(device, false).catch((err) => {
-        console.error("setDeviceLock false:", err.message);
-    });
-
     return res.status(200).json({
         success: true,
         message: "Xác thực thành công",
@@ -97,7 +93,53 @@ const verifyDevicePassword = (req, res) => {
     });
 };
 
-// POWER OFF DEVICE
+// =====================================================
+// POWER ON DEVICE (cần token)
+// =====================================================
+const powerOnDevice = async (req, res) => {
+    try {
+        const authorization = req.headers.authorization || "";
+        const token = authorization.startsWith("Bearer ")
+            ? authorization.slice(7)
+            : "";
+
+        const session = deviceTokens.get(token);
+
+        if (!session) {
+            return res.status(401).json({
+                success: false,
+                message: "Chưa được cấp quyền điều khiển",
+            });
+        }
+
+        const { device } = req.body;
+
+        if (device !== session.device) {
+            return res.status(403).json({
+                success: false,
+                message: "Không có quyền điều khiển thiết bị này",
+            });
+        }
+
+        await publishPowerOn(device);
+        await setDeviceLock(device, false);
+
+        return res.status(200).json({
+            success: true,
+            message: "Đã bật nguồn thiết bị",
+        });
+    } catch (err) {
+        console.error(err.message);
+        return res.status(500).json({
+            success: false,
+            message: err.message,
+        });
+    }
+};
+
+// =====================================================
+// POWER OFF DEVICE (cần token)
+// =====================================================
 const powerOffDevice = async (req, res) => {
     try {
         const authorization = req.headers.authorization || "";
@@ -141,67 +183,18 @@ const powerOffDevice = async (req, res) => {
     }
 };
 
-// POWER OFF ALL (reload / rời trang)
-const powerOffAllDevices = async (req, res) => {
-    try {
-        deviceTokens.clear();
-
-        await publishPowerAllOff();
-
-        const connection = await createConnection();
-        try {
-            await connection.execute(`UPDATE devices SET lock = 1`);
-        } finally {
-            await connection.end();
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: "Đã tắt nguồn tất cả thiết bị",
-        });
-    } catch (err) {
-        console.error(err.message);
-        return res.status(500).json({
-            success: false,
-            message: err.message,
-        });
-    }
-};
-
-// CONTROL DEVICE (toggle khi đang powered)
+// =====================================================
+// CONTROL DEVICE — KHÔNG CẦN TOKEN
+// (chỉ có tác dụng khi device đang powered — ESP sẽ tự check)
+// =====================================================
 const controlDevice = async (req, res) => {
     try {
-        const authorization = req.headers.authorization || "";
-        const token = authorization.startsWith("Bearer ")
-            ? authorization.slice(7)
-            : "";
-
-        const session = deviceTokens.get(token);
-
-        if (!session) {
-            return res.status(401).json({
-                success: false,
-                message: "Chưa được cấp quyền điều khiển",
-            });
-        }
-
-        if (Date.now() > session.expiresAt) {
-            deviceTokens.delete(token);
-            return res.status(401).json({
-                success: false,
-                message: "Phiên điều khiển đã hết hạn",
-            });
-        }
-
         const { device, status } = req.body;
 
-        if (
-            !ALLOWED_DEVICES.includes(device) ||
-            device !== session.device
-        ) {
-            return res.status(403).json({
+        if (!ALLOWED_DEVICES.includes(device)) {
+            return res.status(400).json({
                 success: false,
-                message: "Không có quyền điều khiển thiết bị này",
+                message: "Thiết bị không hợp lệ",
             });
         }
 
@@ -230,7 +223,7 @@ const controlDevice = async (req, res) => {
 
 module.exports = {
     verifyDevicePassword,
+    powerOnDevice,
     powerOffDevice,
-    powerOffAllDevices,
     controlDevice,
 };

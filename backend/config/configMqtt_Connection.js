@@ -4,6 +4,8 @@ const createConnection = require("./createConnectionMysql");
 const TOPIC_FROM_ESP = {
     GREENHOUSE: "GREENHOUSE",
     ENVIRONMENT: "ENVIRONMENT",
+    WEATHER: "WEATHER",
+    DEVICE_STATE: "DEVICE_STATE",
 };
 
 const TOPIC_TO_ESP = "GreenHouse-To-ESP8266";
@@ -12,9 +14,6 @@ const mqttClient = mqtt.connect(
     process.env.MQTT_URL || "mqtt://localhost:1883"
 );
 
-// =====================================================
-// HELPER: lấy week_id hiện tại (tuần mới nhất của season active)
-// =====================================================
 async function getCurrentWeekId(connection) {
     const [rows] = await connection.execute(`
         SELECT w.id
@@ -28,10 +27,8 @@ async function getCurrentWeekId(connection) {
 }
 
 // =====================================================
-// LƯU DỮ LIỆU TỪ ESP GỬI LÊN
+// GREENHOUSE
 // =====================================================
-
-// GREENHOUSE: { DEV_01, DEV_02, DEV_03, DEV_04 }
 async function saveGreenhouseData(payload) {
     const connection = await createConnection();
     try {
@@ -39,7 +36,6 @@ async function saveGreenhouseData(payload) {
 
         const weekId = await getCurrentWeekId(connection);
         if (!weekId) {
-            // chưa có season active → bỏ qua
             await connection.rollback();
             return;
         }
@@ -60,8 +56,6 @@ async function saveGreenhouseData(payload) {
             if (!(sensorId in map)) continue;
             if (value === null || value === undefined) continue;
 
-            // value có thể là float (nhiệt độ 24.5) → bảng value là INT
-            // nên ta lưu int; nếu muốn giữ float cần đổi schema
             await connection.execute(
                 `INSERT INTO sensor_data (batch_id, sensor_id, value, connection)
                  VALUES (?, ?, ?, ?)`,
@@ -78,7 +72,9 @@ async function saveGreenhouseData(payload) {
     }
 }
 
-// ENVIRONMENT: { "Nhiệt độ": 32, "Độ ẩm không khí": 78 }
+// =====================================================
+// ENVIRONMENT
+// =====================================================
 async function saveEnvironmentData(payload) {
     const connection = await createConnection();
     try {
@@ -120,9 +116,94 @@ async function saveEnvironmentData(payload) {
 }
 
 // =====================================================
+// WEATHER
+// =====================================================
+async function saveWeather(payload) {
+    const connection = await createConnection();
+    try {
+        await connection.beginTransaction();
+
+        const weekId = await getCurrentWeekId(connection);
+        if (!weekId) {
+            await connection.rollback();
+            return;
+        }
+
+        const statusMessage = payload.status || "Không mưa";
+
+        const [current] = await connection.execute(
+            `SELECT status_message FROM weather LIMIT 1`
+        );
+
+        if (current.length > 0 && current[0].status_message === statusMessage) {
+            await connection.commit();
+            return;
+        }
+
+        const [insert] = await connection.execute(
+            `INSERT INTO weather_history (week_id, status_message) VALUES (?, ?)`,
+            [weekId, statusMessage]
+        );
+
+        if (current.length > 0) {
+            await connection.execute(
+                `UPDATE weather SET status_message = ?, id = ?`,
+                [statusMessage, insert.insertId]
+            );
+        } else {
+            await connection.execute(
+                `INSERT INTO weather (id, status_message) VALUES (?, ?)`,
+                [insert.insertId, statusMessage]
+            );
+        }
+
+        await connection.commit();
+    } catch (err) {
+        await connection.rollback();
+        console.error("saveWeather:", err.message);
+    } finally {
+        await connection.end();
+    }
+}
+
+// =====================================================
+// DEVICE_STATE
+// =====================================================
+async function saveDeviceState(payload) {
+    const connection = await createConnection();
+    try {
+        await connection.beginTransaction();
+
+        const mapping = {
+            fan: "DEV-01",
+            pump: "DEV-02",
+            led: "DEV-03",
+            misting: "DEV-04",
+            window: "DEV-05",
+        };
+
+        for (const [key, deviceId] of Object.entries(mapping)) {
+            if (key in payload) {
+                const status = payload[key] ? 1 : 0;
+                await connection.execute(
+                    "UPDATE devices SET status = ? WHERE device_id = ?",
+                    [status, deviceId]
+                );
+            }
+        }
+
+        await connection.commit();
+    } catch (err) {
+        await connection.rollback();
+        console.error("saveDeviceState:", err.message);
+    } finally {
+        await connection.end();
+    }
+}
+
+// =====================================================
 // MQTT MESSAGE HANDLER
 // =====================================================
-
 mqttClient.on("message", async (topic, message) => {
     try {
         const data = JSON.parse(message.toString());
@@ -131,6 +212,10 @@ mqttClient.on("message", async (topic, message) => {
             await saveGreenhouseData(data);
         } else if (topic === TOPIC_FROM_ESP.ENVIRONMENT) {
             await saveEnvironmentData(data);
+        } else if (topic === TOPIC_FROM_ESP.WEATHER) {
+            await saveWeather(data);
+        } else if (topic === TOPIC_FROM_ESP.DEVICE_STATE) {
+            await saveDeviceState(data);
         }
     } catch (err) {
         console.error("MQTT message error:", err.message);
@@ -140,7 +225,6 @@ mqttClient.on("message", async (topic, message) => {
 // =====================================================
 // KẾT NỐI
 // =====================================================
-
 function createMqtt_Connection() {
     mqttClient.on("connect", () => {
         console.log("Connected to MQTT Server!");
@@ -148,6 +232,8 @@ function createMqtt_Connection() {
         const topics = [
             TOPIC_FROM_ESP.GREENHOUSE,
             TOPIC_FROM_ESP.ENVIRONMENT,
+            TOPIC_FROM_ESP.WEATHER,
+            TOPIC_FROM_ESP.DEVICE_STATE,
         ];
 
         mqttClient.subscribe(topics, (err) => {
@@ -173,8 +259,25 @@ function createMqtt_Connection() {
 }
 
 // =====================================================
-// PUBLISH LỆNH XUỐNG ESP
+// PUBLISH RAW
 // =====================================================
+function publishRaw(payload) {
+    return new Promise((resolve, reject) => {
+        if (!mqttClient.connected) {
+            return reject(new Error("MQTT chưa kết nối"));
+        }
+
+        mqttClient.publish(
+            TOPIC_TO_ESP,
+            JSON.stringify(payload),
+            { qos: 1 },
+            (err) => {
+                if (err) return reject(err);
+                resolve(payload);
+            }
+        );
+    });
+}
 
 function publishDeviceCommand(device, status) {
     return publishRaw({

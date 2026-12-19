@@ -66,22 +66,20 @@ function updateWeather() {
 function updateAI_Analysis() {
   if (!ai_analysis_card) return;
 
-  const hasData = ai_analysis.message !== null && ai_analysis.message !== undefined;
+  const hasData =
+    ai_analysis.message !== null && ai_analysis.message !== undefined;
 
   if (!hasData) {
     ai_analysis_card.innerHTML = `
       <div class="ai-status common">
         <i class="fa-solid fa-circle-exclamation"></i>
-        Chưa có phân tích
+        Chưa có đánh giá
       </div>
-
-      <p>AI đánh giá sự phát triển của cây dựa trên báo cáo hằng tuần</p>
-
+      <p>Đánh giá sự phát triển của cây dựa trên báo cáo hằng tuần</p>
       <div class="confidence">
         <span>Độ chính xác</span>
         <strong>--</strong>
       </div>
-
       <div class="progress-bar">
         <div class="progress" style="width: 0%"></div>
       </div>
@@ -97,14 +95,11 @@ function updateAI_Analysis() {
       <i class="fa-solid fa-circle-check"></i>
       ${ai_analysis.message}
     </div>
-
-    <p>AI đánh giá sự phát triển của cây dựa trên báo cáo hằng tuần</p>
-
+    <p>Đánh giá sự phát triển của cây dựa trên báo cáo hằng tuần</p>
     <div class="confidence">
       <span>Độ chính xác</span>
       <strong>${accuracy}%</strong>
     </div>
-
     <div class="progress-bar">
       <div class="progress" style="width: ${accuracy}%"></div>
     </div>
@@ -147,7 +142,6 @@ function initialization() {
 
 initialization();
 
-// Re-render mỗi 2s để cập nhật khi data thay đổi từ sensorData.js polling
 setInterval(() => {
   updateSensorCard();
   updateEnvironment();

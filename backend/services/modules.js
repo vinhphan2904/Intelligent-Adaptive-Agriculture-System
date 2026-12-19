@@ -6,193 +6,112 @@ const query_getSensorData = async () => {
 
     try {
         connection = await createConnection();
-
         await connection.beginTransaction();
 
-        // =========================================
-        // 1. LẤY MÙA VỤ ĐANG HOẠT ĐỘNG MỚI NHẤT
-        // =========================================
-
+        // 1. Lấy mùa vụ đang hoạt động
         const [seasons] = await connection.execute(`
-            SELECT id
-            FROM seasons
+            SELECT id FROM seasons
             WHERE ended_at IS NULL
-            ORDER BY id DESC
-            LIMIT 1
-            FOR UPDATE
+            ORDER BY id DESC LIMIT 1 FOR UPDATE
         `);
 
         if (seasons.length > 0) {
-
             const seasonId = seasons[0].id;
 
-            // =========================================
-            // 2. LẤY TUẦN MỚI NHẤT CỦA MÙA VỤ
-            // =========================================
-
+            // 2. Lấy tuần mới nhất
             const [weeks] = await connection.execute(`
-                SELECT id, week_time
-                FROM weeks
+                SELECT id, week_time FROM weeks
                 WHERE season = ?
-                ORDER BY week_time DESC, id DESC
-                LIMIT 1
-                FOR UPDATE
+                ORDER BY week_time DESC, id DESC LIMIT 1 FOR UPDATE
             `, [seasonId]);
 
             if (weeks.length > 0) {
-
                 const weekId = weeks[0].id;
                 const weekTime = weeks[0].week_time;
 
-                // =========================================
-                // 3. TÌM PREDICTION BATCH CỦA TUẦN
-                // =========================================
-
+                // 3. Tìm hoặc tạo prediction_batch
                 const [batches] = await connection.execute(`
-                    SELECT predict_batch_id
-                    FROM prediction_batches
+                    SELECT predict_batch_id FROM prediction_batches
                     WHERE week_id = ?
-                    ORDER BY predict_batch_id DESC
-                    LIMIT 1
-                    FOR UPDATE
+                    ORDER BY predict_batch_id DESC LIMIT 1 FOR UPDATE
                 `, [weekId]);
 
                 let predictBatchId;
-
                 if (batches.length > 0) {
-
-                    // Đã có batch thì sử dụng lại
                     predictBatchId = batches[0].predict_batch_id;
-
                 } else {
-
-                    // Chưa có batch thì tạo mới
-                    const [batch] = await connection.execute(`
-                        INSERT INTO prediction_batches (week_id)
-                        VALUES (?)
-                    `, [weekId]);
-
+                    const [batch] = await connection.execute(
+                        `INSERT INTO prediction_batches (week_id) VALUES (?)`,
+                        [weekId]
+                    );
                     predictBatchId = batch.insertId;
                 }
 
-                // =========================================
-                // 4. CẬP NHẬT CURRENT CONDITION
-                // TỪ FIXED_WEEK
-                // =========================================
-
+                // 4. Cập nhật current_prediction_condition từ fixed_week
                 const [fixedRows] = await connection.execute(`
-                    SELECT
-                        sensor_id,
-                        min,
-                        max,
-                        min_target,
-                        max_target
-                    FROM fixed_week
-                    WHERE week_id = ?
+                    SELECT sensor_id, min, max, min_target, max_target
+                    FROM fixed_week WHERE week_id = ?
                 `, [weekTime]);
 
-                if (fixedRows.length === 0) {
-                    throw new Error(
-                        `Không tìm thấy fixed_week cho tuần ${weekTime}`
-                    );
+                if (fixedRows.length > 0) {
+                    await connection.execute(`
+                        INSERT INTO current_prediction_condition (
+                            sensor_id, min_value, max_value, target_min, target_max, week_id
+                        )
+                        SELECT sensor_id, min, max, min_target, max_target, ?
+                        FROM fixed_week WHERE week_id = ?
+                        ON DUPLICATE KEY UPDATE
+                            min_value = VALUES(min_value),
+                            max_value = VALUES(max_value),
+                            target_min = VALUES(target_min),
+                            target_max = VALUES(target_max),
+                            week_id = VALUES(week_id)
+                    `, [predictBatchId, weekTime]);
                 }
-
-                await connection.execute(`
-                    INSERT INTO current_prediction_condition (
-                        sensor_id,
-                        min_value,
-                        max_value,
-                        target_min,
-                        target_max,
-                        week_id
-                    )
-                    SELECT
-                        sensor_id,
-                        min,
-                        max,
-                        min_target,
-                        max_target,
-                        ?
-                    FROM fixed_week
-                    WHERE week_id = ?
-
-                    ON DUPLICATE KEY UPDATE
-                        min_value = VALUES(min_value),
-                        max_value = VALUES(max_value),
-                        target_min = VALUES(target_min),
-                        target_max = VALUES(target_max),
-                        week_id = VALUES(week_id)
-                `, [predictBatchId, weekTime]);
             }
         }
 
-        // =========================================
-        // 5. LẤY DỮ LIỆU SENSOR SAU KHI CẬP NHẬT
-        // =========================================
-
+        // 5. SELECT từ sensors — LUÔN trả 4 dòng dù sensor_batches rỗng
         const [rows] = await connection.execute(`
             SELECT
-                sb.batch_id,
-                sd.sensor_id,
+                s.sensor_id,
                 s.sensor_name,
-                sd.recorded_at,
-                sd.value,
                 s.unit,
-
+                sd.value,
+                sd.connection,
+                sd.recorded_at,
                 cpc.min_value,
                 cpc.max_value,
                 cpc.target_min,
                 cpc.target_max,
-
-                sd.connection,
                 cpc.updated_at,
-
                 spch.reason,
                 pb.predict_batch_id
-
-            FROM (
-                SELECT *
-                FROM sensor_batches
-                ORDER BY batch_id DESC
-                LIMIT 1
-            ) AS sb
-
-            LEFT JOIN sensor_data AS sd
-                ON sb.batch_id = sd.batch_id
-
-            LEFT JOIN sensors AS s
-                ON sd.sensor_id = s.sensor_id
-
-            LEFT JOIN current_prediction_condition AS cpc
+            FROM sensors s
+            LEFT JOIN (
+                SELECT * FROM sensor_batches ORDER BY batch_id DESC LIMIT 1
+            ) sb ON TRUE
+            LEFT JOIN sensor_data sd
+                ON sd.batch_id = sb.batch_id AND sd.sensor_id = s.sensor_id
+            LEFT JOIN current_prediction_condition cpc
                 ON cpc.sensor_id = s.sensor_id
-
-            LEFT JOIN prediction_batches AS pb
+            LEFT JOIN prediction_batches pb
                 ON cpc.week_id = pb.predict_batch_id
-
-            LEFT JOIN sensor_prediction_condition_history AS spch
+            LEFT JOIN sensor_prediction_condition_history spch
                 ON spch.predict_batch_id = pb.predict_batch_id
-                AND spch.sensor_id = sd.sensor_id
+                AND spch.sensor_id = s.sensor_id
+            ORDER BY s.sensor_id
         `);
 
         await connection.commit();
-
         return rows;
 
     } catch (err) {
-
-        if (connection) {
-            await connection.rollback();
-        }
-
+        if (connection) await connection.rollback();
         console.error("query_getSensorData:", err.message);
-
         throw err;
-
     } finally {
-
-        if (connection) {
-            await connection.end();
-        }
+        if (connection) await connection.end();
     }
 };
 

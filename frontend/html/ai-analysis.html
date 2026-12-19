@@ -1,23 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hỗ trợ phân tích | GreenHouse</title>
+    <title>Phân tích cây trồng | GreenHouse</title>
 
-    <!-- Shared CSS -->
     <link rel="stylesheet" href="../css/style.css" />
-
-    <!-- Page-specific CSS -->
     <link rel="stylesheet" href="../css/ai-analysis.css" />
 
-    <!-- Icons -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
     />
 
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="module" src="../data/sensorData.js"></script>
     <script type="module" src="../js/ai-analysis.js"></script>
@@ -25,7 +20,6 @@
 
   <body>
     <div class="dashboard">
-      <!-- Sidebar -->
       <aside class="sidebar">
         <div class="logo">
           <i class="fa-solid fa-leaf"></i>
@@ -69,19 +63,17 @@
         </div>
       </aside>
 
-      <!-- Main Content -->
       <main class="main-content">
-        <!-- Header -->
         <header class="header">
           <div>
-            <h1>Hỗ trợ phân tích</h1>
-            <p>Phân tích và đánh giá quá trình phát triển của cây</p>
+            <h1>Phân tích cây trồng</h1>
+            <p>Theo dõi và đánh giá quá trình phát triển của cây</p>
           </div>
 
           <div class="header-right">
             <div class="status">
               <span class="status-dot"></span>
-              System Online
+              Hệ thống trực tuyến
             </div>
 
             <div class="avatar">
@@ -90,57 +82,55 @@
           </div>
         </header>
 
-        <!-- AI Analysis Content -->
         <div class="page-content">
-          <!-- Weekly AI Analysis -->
+          <!-- Đánh giá hằng tuần -->
           <section class="section">
             <div class="section-heading">
               <div>
-                <h2>AI Weekly Analysis</h2>
+                <h2>Đánh giá hằng tuần</h2>
                 <p>
                   Đánh giá sự phát triển của cây và đề xuất điều kiện môi
-                  trường.
+                  trường phù hợp.
                 </p>
               </div>
             </div>
 
             <div class="analysis-grid">
-              <!-- Growth Evaluation -->
+              <!-- Đánh giá sự phát triển -->
               <div class="analysis-card evaluation-card">
                 <div class="card-heading">
                   <div class="card-icon">
-                    <i class="fa-solid fa-brain"></i>
+                    <i class="fa-solid fa-chart-line"></i>
                   </div>
                   <span>Đánh giá sự phát triển</span>
                 </div>
 
-                <h3 id="growth-status">Stable Growth</h3>
+                <h3 id="growth-status" class="normal">Chưa có dữ liệu</h3>
 
                 <p id="growth-description">
-                  Plant growth is relatively stable compared with the previous
-                  weekly report.
+                  Vui lòng bắt đầu mùa vụ và nộp báo cáo tuần để xem đánh giá.
                 </p>
 
                 <div class="evaluation-info">
                   <div>
                     <span>Chiều cao cây</span>
-                    <strong id="latest-height">7 cm</strong>
+                    <strong id="latest-height">--</strong>
                   </div>
 
                   <div>
                     <span>Số lượng lá</span>
-                    <strong id="latest-leaves">5</strong>
+                    <strong id="latest-leaves">--</strong>
                   </div>
                 </div>
               </div>
 
-              <!-- Recommended Conditions -->
+              <!-- Thông số môi trường đề xuất -->
               <div class="analysis-card recommendation-card">
                 <div class="card-heading">
                   <div class="card-icon">
                     <i class="fa-solid fa-lightbulb"></i>
                   </div>
-                  <span>Đề xuất thông số môi trường</span>
+                  <span>Thông số môi trường đề xuất</span>
                 </div>
 
                 <div class="target-list">
@@ -180,7 +170,7 @@
             </div>
           </section>
 
-          <!-- Weekly Reports -->
+          <!-- Báo cáo hằng tuần -->
           <section class="section">
             <div class="section-heading">
               <div>
@@ -190,7 +180,6 @@
             </div>
 
             <div class="report-layout">
-              <!-- Report Form -->
               <div class="report-form-card">
                 <h3>Thông tin phát triển</h3>
 
@@ -216,7 +205,7 @@
                       id="report-leaves"
                       min="0"
                       step="1"
-                      placeholder="Nhấp số lượng lá"
+                      placeholder="Nhập số lượng lá"
                       required
                     />
                   </div>
@@ -248,21 +237,18 @@
                 </form>
               </div>
 
-              <!-- Report History -->
               <div id="report-history-card">
                 <div class="report-history-heading">
                   <h3>Lịch sử báo cáo</h3>
-                  <span id="report-count">--reports</span>
+                  <span id="report-count">0 báo cáo</span>
                 </div>
 
-                <div id="report-list" class="report-list">
-                  <!-- JavaScript renders reports here -->
-                </div>
+                <div id="report-list" class="report-list"></div>
               </div>
             </div>
           </section>
 
-          <!-- Growth Progress -->
+          <!-- Quá trình phát triển -->
           <section class="section">
             <div class="section-heading">
               <div>
@@ -282,7 +268,7 @@
             </div>
           </section>
 
-          <!-- Season Comparison -->
+          <!-- So sánh giữa các vụ -->
           <section class="section">
             <div class="section-heading">
               <div>
@@ -292,16 +278,12 @@
             </div>
 
             <div class="chart-card comparison">
-              <!-- Comparison Controls -->
               <div class="comparison-controls">
                 <div class="form-group">
                   <label for="season-one">Vụ đầu</label>
 
                   <select id="season-one">
                     <option value="">Chọn vụ</option>
-                    <option value="1">Vụ 01</option>
-                    <option value="2">Vụ 02</option>
-                    <option value="3">Vụ 03</option>
                   </select>
                 </div>
 
@@ -310,9 +292,6 @@
 
                   <select id="season-two">
                     <option value="">Chọn vụ</option>
-                    <option value="1">Vụ 01</option>
-                    <option value="2">Vụ 02</option>
-                    <option value="3">Vụ 03</option>
                   </select>
                 </div>
 
@@ -327,9 +306,8 @@
                 </div>
               </div>
 
-              <!-- Comparison Chart -->
               <div class="chart-heading" hidden>
-                <h3 class="comparison-title">Plant Height Comparison</h3>
+                <h3 class="comparison-title">So sánh chiều cao cây</h3>
 
                 <span class="chart-unit" id="comparison-unit"> cm </span>
               </div>
@@ -337,7 +315,7 @@
               <div class="chart-container" hidden>
                 <canvas id="season-chart"></canvas>
               </div>
-              <!-- EMPTY STATE -->
+
               <div class="empty-state" id="empty-state">
                 <div class="empty-icon">
                   <i class="fa-solid fa-calendar-days"></i>
@@ -345,13 +323,12 @@
 
                 <h2>Chưa chọn các giá trị để xem</h2>
 
-                <p>Chọn vụ mùa và tuần để xem điều kiện thông số.</p>
+                <p>Chọn vụ mùa và thuộc tính để so sánh sự phát triển.</p>
               </div>
 
-              <!-- AI Insights -->
               <div class="season-insight">
                 <div class="insight-icon">
-                  <i class="fa-solid fa-brain"></i>
+                  <i class="fa-solid fa-lightbulb"></i>
                 </div>
 
                 <div>
@@ -367,7 +344,5 @@
         </div>
       </main>
     </div>
-
-    <!-- JavaScript Module -->
   </body>
 </html>
